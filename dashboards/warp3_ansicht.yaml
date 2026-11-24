@@ -1,0 +1,255 @@
+title: WARP3
+path: warp3
+icon: mdi:ev-station
+subview: true
+type: sections
+max_columns: 4
+badges:
+  - type: entity
+    entity: sensor.warp3_charger_laderegler_status
+    name: Status
+  - type: entity
+    entity: sensor.warp3_charger_lademodus
+    name: Modus
+  - type: entity
+    entity: sensor.warp3_charger_leistung
+    name: Leistung
+  - type: entity
+    entity: binary_sensor.warp3_charger_fahrzeug_verbunden
+    name: Auto
+  - type: entity
+    entity: binary_sensor.warp3_charger_fehler
+    name: Fehler
+
+sections:
+  - type: grid
+    title: Schnellsteuerung
+    cards:
+      - type: entities
+        title: Lademodus
+        show_header_toggle: false
+        entities:
+          - entity: select.warp3_charger_lademodus
+            name: Aktueller Lademodus
+          - entity: select.warp3_charger_standard_lademodus
+            name: Standard-Lademodus
+          - entity: switch.warp3_charger_externe_freigabe
+            name: Externe Freigabe
+          - entity: switch.warp3_charger_benutzerfreigabe
+            name: Benutzerfreigabe
+          - entity: switch.warp3_charger_autostart_laden
+            name: Autostart Laden
+          - type: divider
+          - entity: button.warp3_charger_laden_starten
+            name: Laden starten
+          - entity: button.warp3_charger_laden_stoppen
+            name: Laden stoppen
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - type: tile
+            entity: sensor.warp3_charger_lademodus
+            name: Modus
+            icon: mdi:car-electric
+          - type: tile
+            entity: binary_sensor.warp3_charger_ladt
+            name: Lädt
+            icon: mdi:battery-charging
+          - type: tile
+            entity: binary_sensor.warp3_charger_fahrzeug_verbunden
+            name: Fahrzeug verbunden
+            icon: mdi:ev-plug-type2
+          - type: tile
+            entity: binary_sensor.warp3_charger_fehler
+            name: Fehler
+            icon: mdi:alert-circle
+
+  - type: grid
+    title: Eco+PV Ladeplan
+    cards:
+      - type: entities
+        title: Nativer WARP Eco-Ladeplan
+        show_header_toggle: false
+        entities:
+          - entity: switch.warp3_charger_eco_modus_aktiv
+            name: Eco-Modus aktiv
+          - entity: switch.warp3_charger_eco_ladeplan_aktiv
+            name: Eco-Ladeplan aktiv
+          - entity: select.warp3_charger_eco_ladeplan_abfahrt
+            name: Abfahrt
+          - entity: time.warp3_charger_eco_ladeplan_abfahrtszeit
+            name: Abfahrtszeit
+          - entity: number.warp3_charger_eco_ladeplan_ladedauer
+            name: Ladedauer in Stunden
+          - type: divider
+          - entity: sensor.warp3_charger_eco_ladeplan_status
+            name: Planstatus
+          - entity: sensor.warp3_charger_eco_ladeplan_abfahrt
+            name: Abfahrt Status
+          - entity: sensor.warp3_charger_eco_ladeplan_abfahrtszeit
+            name: Abfahrtszeit Status
+          - entity: sensor.warp3_charger_eco_ladeplan_ladedauer
+            name: Ladedauer Status
+          - entity: sensor.warp3_charger_eco_ladeplan_gespeichert
+            name: Gespeichert
+      - type: tile
+        entity: select.warp3_charger_lademodus
+        name: Für Eco-Ladeplan auf Eco+PV stellen
+        icon: mdi:leaf-clock
+        features:
+          - type: select-options
+
+  - type: grid
+    title: Lastmanager / PV / Phasen
+    cards:
+      - type: entities
+        show_header_toggle: false
+        entities:
+          - entity: switch.warp3_charger_lastmanagement_freigabe
+            name: Lastmanagement-Freigabe
+          - entity: switch.warp3_charger_power_manager_aktiv
+            name: Power Manager aktiv
+          - entity: switch.warp3_charger_pv_uberschuss_laden_aktiv
+            name: PV-Überschuss-Laden aktiv
+          - entity: switch.warp3_charger_3_phasig_laden
+            name: 3-phasig laden
+          - type: divider
+          - entity: number.warp3_charger_ziel_netzbezug
+            name: Ziel Netzbezug
+          - entity: number.warp3_charger_garantierte_eco_leistung
+            name: Garantierte Eco-Leistung
+          - entity: number.warp3_charger_globales_strom_limit
+            name: Globales Strom-Limit
+          - entity: number.warp3_charger_externes_strom_limit
+            name: Externes Strom-Limit
+          - type: divider
+          - entity: sensor.warp3_charger_leistung_netzanschluss
+            name: Leistung Netzanschluss
+          - entity: sensor.warp3_charger_pv_uberschuss_verfugbar
+            name: PV-Überschuss verfügbar
+          - entity: sensor.warp3_charger_aktive_phasen
+            name: Aktive Phasen
+          - entity: sensor.warp3_charger_phasen_wunsch
+            name: Phasen-Wunsch
+          - entity: binary_sensor.warp3_charger_3_phasig_aktiv
+            name: 3-phasig aktiv
+          - entity: binary_sensor.warp3_charger_3_phasig_gewunscht
+            name: 3-phasig gewünscht
+
+  - type: grid
+    title: Leistung und Energie
+    cards:
+      - type: gauge
+        entity: sensor.warp3_charger_leistung
+        name: Ladeleistung
+        min: 0
+        max: 22000
+        needle: true
+      - type: gauge
+        entity: sensor.warp3_charger_erlaubter_ladestrom
+        name: Erlaubter Ladestrom
+        min: 0
+        max: 32
+        needle: true
+      - type: entities
+        show_header_toggle: false
+        entities:
+          - entity: sensor.warp3_charger_energie_gesamt
+            name: Energie gesamt
+          - entity: sensor.warp3_charger_letzter_ladevorgang_energie
+            name: Letzter Ladevorgang Energie
+          - entity: sensor.warp3_charger_letzter_ladevorgang_dauer
+            name: Letzter Ladevorgang Dauer
+          - entity: sensor.warp3_charger_ladevorgange
+            name: Ladevorgänge
+          - entity: sensor.warp3_charger_ladedauer_aktuell
+            name: Ladedauer aktuell
+
+  - type: grid
+    title: Ladezeit- und Energielimits
+    cards:
+      - type: entities
+        show_header_toggle: false
+        entities:
+          - entity: binary_sensor.warp3_charger_ladeplan_aktiv
+            name: Zeitlimit aktiv
+          - entity: select.warp3_charger_standard_ladedauer
+            name: Standard-Ladedauer
+          - entity: select.warp3_charger_aktuelle_ladedauer
+            name: Aktuelle Ladedauer
+          - entity: number.warp3_charger_standard_energielimit
+            name: Standard-Energielimit
+          - entity: number.warp3_charger_aktuelles_energielimit
+            name: Aktuelles Energielimit
+          - entity: sensor.warp3_charger_ladeplan_start_energie
+            name: Start Energie
+          - entity: sensor.warp3_charger_ladeplan_ziel_energie
+            name: Ziel Energie
+          - type: divider
+          - entity: button.warp3_charger_ladeplan_deaktivieren
+            name: Zeitlimit deaktivieren
+          - entity: button.warp3_charger_energielimit_deaktivieren
+            name: Energielimit deaktivieren
+          - entity: button.warp3_charger_externe_begrenzung_aufheben
+            name: Externe Begrenzung aufheben
+
+  - type: grid
+    title: Status und Diagnose
+    cards:
+      - type: entities
+        show_header_toggle: false
+        entities:
+          - entity: sensor.warp3_charger_iec_status
+            name: IEC-Status
+          - entity: sensor.warp3_charger_laderegler_status
+            name: Laderegler-Status
+          - entity: sensor.warp3_charger_fehlerstatus
+            name: Fehlerstatus
+          - entity: sensor.warp3_charger_schutz_status
+            name: Schütz-Status
+          - entity: sensor.warp3_charger_schutz_fehlercode
+            name: Schütz-Fehlercode
+          - entity: sensor.warp3_charger_kabelverriegelung
+            name: Kabelverriegelung
+          - entity: sensor.warp3_charger_led_status
+            name: LED-Status
+          - entity: binary_sensor.warp3_charger_fronttaster_gedruckt
+            name: Fronttaster
+      - type: entities
+        title: Rohwerte
+        show_header_toggle: false
+        entities:
+          - entity: sensor.warp3_charger_cp_pwm
+            name: CP PWM
+          - entity: sensor.warp3_charger_cp_spannung
+            name: CP-Spannung
+          - entity: sensor.warp3_charger_pp_spannung
+            name: PP-Spannung
+          - entity: sensor.warp3_charger_cp_max_spannung
+            name: CP Max-Spannung
+          - entity: sensor.warp3_charger_cp_widerstand
+            name: CP-Widerstand
+          - entity: sensor.warp3_charger_pp_widerstand
+            name: PP-Widerstand
+          - entity: sensor.warp3_charger_zeit_seit_statuswechsel
+            name: Zeit seit Statuswechsel
+          - entity: sensor.warp3_charger_laufzeit
+            name: Laufzeit
+
+  - type: grid
+    title: System
+    cards:
+      - type: entities
+        show_header_toggle: false
+        entities:
+          - entity: sensor.warp3_charger_firmware
+            name: Firmware
+          - entity: sensor.warp3_charger_features
+            name: Features
+          - entity: sensor.warp3_charger_phasenumschalt_modus
+            name: Phasenumschalt-Modus
+          - entity: sensor.warp3_charger_zahler_slot_netz
+            name: Zähler-Slot Netz
+          - entity: sensor.warp3_charger_wolkenfilter_modus
+            name: Wolkenfilter-Modus

@@ -1,0 +1,200 @@
+# WARP3 Charger für Home Assistant
+
+Inoffizielle Home-Assistant-Integration für die Wallbox **Tinkerforge WARP3
+Charger**. Sie liest den Zustand der Wallbox über MQTT und kann sie bedienen:
+Lademodus, Ladestrom, Ladelimits, Eco-Ladeplan, Start und Stopp.
+
+*English summary: unofficial Home Assistant integration for the Tinkerforge
+WARP3 Charger wallbox, using the wallbox's MQTT interface (read and control).
+Not affiliated with Tinkerforge. Use at your own risk, no warranty, no
+support. Entity names and documentation are in German.*
+
+## ⚠️ Nutzung auf eigene Gefahr
+
+Dies ist ein privates Hobbyprojekt. Es steht in keiner Verbindung zur
+Tinkerforge GmbH und wird von ihr weder unterstützt noch geprüft.
+
+* **Keine Gewährleistung, keine Haftung.** Die Software wird ohne jede
+  Zusicherung bereitgestellt. Für Schäden an Fahrzeug, Wallbox oder
+  Hausinstallation, für Kosten, falsche Werte oder Folgen daraus haftet der
+  Autor nicht.
+* **Die Integration steuert Ladevorgänge mit bis zu 22 kW.** Sie ist keine
+  Schutzeinrichtung. Absicherung, Leitungsschutz und Lastmanagement müssen
+  unabhängig von Home Assistant korrekt ausgelegt sein.
+* **Sie ändert Einstellungen der Wallbox dauerhaft.** Mehrere Schalter und
+  Regler schreiben in die Konfiguration der Wallbox (Flash-Speicher), zum
+  Beispiel „Globales Strom-Limit", „Power Manager aktiv" oder
+  „Benutzerfreigabe". Eine Automation, die solche Werte laufend ändert, nutzt
+  den Speicher ab.
+* **Freigaben können das Laden für jeden freischalten oder sperren.**
+  „Benutzerfreigabe", „Lastmanagement-Freigabe" und „Externe Freigabe"
+  greifen in die Ladefreigabe der Wallbox ein. Wer nicht weiß, was sie tun,
+  lässt sie unverändert.
+* **Kaum erprobt.** Betrieben mit einer einzigen Wallbox (WARP3 Charger Smart
+  22 kW, ohne Zähler). Wallboxen mit Zähler (WARP3 Pro), ältere WARP-Modelle
+  und andere Firmware-Stände sind nicht getestet.
+* **Zugangsdaten.** Benutzername und Passwort des MQTT-Brokers liegen
+  unverschlüsselt in der Konfiguration von Home Assistant.
+
+Wenn du damit nicht einverstanden bist, installiere die Integration nicht.
+
+### Kein Support
+
+Es gibt keinen Anspruch auf Hilfe, Fehlerbehebung oder Weiterentwicklung.
+Fehlermeldungen und Fragen auf GitHub lese ich nur gelegentlich und
+beantworte sie nicht zuverlässig. Wer etwas braucht, darf den Code gemäß
+Lizenz selbst anpassen.
+
+## Voraussetzungen
+
+* Home Assistant 2025.3 oder neuer
+* Ein MQTT-Broker im Netzwerk (zum Beispiel das Add-on „Mosquitto broker")
+* WARP3 Charger mit aktivierter MQTT-Schnittstelle
+
+Die Integration bringt einen eigenen MQTT-Client mit. Die MQTT-Integration
+von Home Assistant wird nicht benötigt und nicht verwendet.
+
+### Wallbox einrichten
+
+In der Weboberfläche der Wallbox unter **Schnittstellen → MQTT**:
+
+1. MQTT aktivieren und Adresse, Port und Zugangsdaten des Brokers eintragen.
+2. Das **Topic-Präfix** muss die Form `<Präfix>/<UID>` haben. Die Vorgabe der
+   Wallbox ist `warp3/<UID>`, zum Beispiel `warp3/X1y`. Die UID steht in der
+   Weboberfläche der Wallbox und auf dem Typenschild.
+3. Soll Home Assistant die Wallbox bedienen, darf „Nur lesen" nicht aktiv
+   sein.
+4. Speichern und die Wallbox neu starten.
+
+## Installation
+
+Mit der Installation bestätigst du, den Abschnitt „Nutzung auf eigene Gefahr"
+gelesen zu haben.
+
+1. Den Ordner `custom_components/warp3_charger` aus diesem Repository nach
+   `<config>/custom_components/warp3_charger` kopieren. `<config>` ist der
+   Ordner, in dem `configuration.yaml` liegt. Mit HACS: dieses Repository als
+   benutzerdefiniertes Repository vom Typ „Integration" hinzufügen.
+2. Home Assistant neu starten.
+3. Einstellungen → Geräte & Dienste → Integration hinzufügen →
+   „WARP3 Charger".
+
+| Feld | Bedeutung |
+|---|---|
+| Name | Name des Geräts in Home Assistant. Daraus entstehen die Entitäts-IDs; mit der Vorgabe „WARP3 Charger" passen die Beispiel-Dashboards ohne Änderung. |
+| UID | UID der Wallbox, der zweite Teil des Topic-Präfixes |
+| MQTT Topic Prefix | erster Teil des Topic-Präfixes, Vorgabe `warp3` |
+| MQTT Broker Host/IP, Port | Adresse des Brokers |
+| MQTT Benutzername, Passwort | nur wenn der Broker eine Anmeldung verlangt |
+
+Erscheinen nach 30 Sekunden keine Werte, steht im Log von Home Assistant ein
+Hinweis mit dem erwarteten Topic.
+
+## Was die Integration bietet
+
+| Art | Entitäten |
+|---|---|
+| Auswahl | Lademodus, Standard-Lademodus, Standard-Ladedauer, aktuelle Ladedauer, Abfahrt des Eco-Ladeplans |
+| Schalter | Externe Freigabe, Autostart, Lastmanagement-Freigabe, Benutzerfreigabe, Power Manager, PV-Überschuss-Laden, Eco-Modus, 3-phasig laden, Eco-Ladeplan, Ladezeitlimit |
+| Zahlen | externes und globales Strom-Limit, Ziel-Netzbezug, garantierte Eco-Leistung, Energielimits, Ladedauern, Ladedauer des Eco-Ladeplans |
+| Tasten | Laden starten, Laden stoppen, externe Begrenzung aufheben, Ladeplan und Energielimit deaktivieren |
+| Zeit | Abfahrtszeit des Eco-Ladeplans |
+| Sensoren | Status (IEC, Laderegler, Schütz, Fehler), Lademodus, Leistung und Energie (nur mit Zähler), Stromgrenzen, Phasen, Netzanschlussleistung, PV-Überschuss, Ladelimits, Ladevorgänge, Diagnosewerte |
+
+Solange der MQTT-Broker nicht erreichbar ist, sind alle Entitäten „nicht
+verfügbar".
+
+### Lademodi
+
+Welche Lademodi eine Wallbox anbietet, hängt von ihrer Einstellung ab (PV-
+Überschussladen, Eco). Die Auswahl in Home Assistant zeigt genau die Modi,
+die die Wallbox meldet:
+
+| auf der Wallbox aktiv | angebotene Modi |
+|---|---|
+| weder PV-Überschuss noch Eco | Aus, Schnell |
+| PV-Überschuss | Aus, PV, Min+PV, Schnell |
+| Eco | Aus, Eco, Eco+Min, Schnell |
+| PV-Überschuss und Eco | Aus, PV, Eco+PV, Schnell |
+
+### Hinweise zur Bedienung
+
+* **Laden stoppen** wirkt nur, solange ein Fahrzeug angeschlossen ist. Als
+  dauerhafter Hauptschalter eignet sich der Lademodus „Aus".
+* **Strom-Limits:** 0 A sperrt das Laden, sonst sind mindestens 6 A nötig;
+  Werte dazwischen werden auf 6 A angehoben. Das globale Limit wird in der
+  Wallbox gespeichert, das externe nicht. Für Automationen ist das externe
+  Limit gedacht; es wirkt nur, wenn „Externe Freigabe" eingeschaltet ist.
+* **Einstellungen, die einen Neustart der Wallbox brauchen:** „Power Manager
+  aktiv", „PV-Überschuss-Laden aktiv", „Eco-Modus aktiv", „Ziel Netzbezug",
+  „Garantierte Eco-Leistung" und „Standard-Lademodus" schreiben in die
+  Konfiguration der Wallbox. Die Wallbox übernimmt sie erst nach einem
+  Neustart.
+* **3-phasig laden** wirkt nur, wenn die Phasenumschaltung der Wallbox auf
+  „externe Steuerung" steht.
+* **Eco-Ladeplan aktiv** schaltet zusätzlich in einen Eco-Lademodus, den die
+  Wallbox anbietet, falls sie nicht schon in einem ist.
+* **Leistung und Energie** liefert nur eine Wallbox mit Zähler. Bei der
+  WARP3 Smart bleiben diese Sensoren „unbekannt".
+* **GPIO, Relais, Motorfehler** zeigen die Rohwerte der Wallbox. Ihre
+  Bedeutung unterscheidet sich je nach Hardware-Generation.
+
+## Dashboards
+
+Im Ordner [`dashboards`](dashboards) liegen zwei Beispiele für Lovelace:
+
+* `warp3_dashboard.yaml`: eigenes Dashboard mit vollständiger Ansicht
+* `warp3_ansicht.yaml`: eine einzelne Ansicht zum Einfügen in ein vorhandenes
+  Dashboard
+
+Beide verwenden die Entitäts-IDs, die mit dem Gerätenamen „WARP3 Charger"
+entstehen (`sensor.warp3_charger_…`). Bei einem anderen Namen den Präfix per
+Suchen und Ersetzen anpassen.
+
+## Fehlersuche
+
+| Symptom | Ursache / Abhilfe |
+|---|---|
+| Einrichtung meldet „Verbindung zum MQTT Broker fehlgeschlagen" | Adresse, Port oder Zugangsdaten des Brokers stimmen nicht |
+| Integration lädt, aber alle Werte bleiben „unbekannt" | Topic-Präfix oder UID stimmen nicht mit der Wallbox überein; MQTT an der Wallbox nicht aktiv |
+| Schalten hat keine Wirkung | MQTT an der Wallbox steht auf „Nur lesen"; oder die Einstellung braucht einen Neustart der Wallbox |
+| Lademodus lässt sich nicht wählen | Die Wallbox bietet ihn nicht an (PV-Überschuss oder Eco nicht aktiv) |
+| Alle Entitäten „nicht verfügbar" | Der MQTT-Broker ist nicht erreichbar |
+
+Ausführliches Log in `configuration.yaml`:
+
+```yaml
+logger:
+  logs:
+    custom_components.warp3_charger: debug
+```
+
+## Bekannte Einschränkungen
+
+* Namen und Zustandstexte der Entitäten sind deutsch und nicht übersetzbar.
+* Die Integration erkennt nicht, ob die Wallbox selbst noch am Broker hängt.
+  Fällt die Wallbox aus, bleiben die letzten Werte stehen.
+* Die Zugangsdaten des Brokers lassen sich nach der Einrichtung nicht ändern;
+  dazu die Integration entfernen und neu hinzufügen.
+* Zwei Zähler, die sich jede Sekunde ändern („Laufzeit", „Zeit seit
+  Statuswechsel"), sind ab Werk deaktiviert.
+* Die Tests laufen gegen einen nachgebildeten Broker mit den Daten einer
+  WARP3 Charger Smart (Firmware 2.9).
+
+## Tests
+
+```sh
+pip install pytest-homeassistant-custom-component "paho-mqtt>=2.0.0"
+pytest
+```
+
+Die Tests starten eine Home-Assistant-Testinstanz und ersetzen den
+MQTT-Client durch eine Attrappe. Sie ersetzen keinen Test an echter Hardware.
+
+## Herkunft und Lizenz
+
+Eigene Umsetzung auf Grundlage der öffentlichen API-Dokumentation der
+WARP Charger (<https://docs.warp-charger.com>).
+
+Lizenz: MIT, siehe [LICENSE](LICENSE). WARP und Tinkerforge sind Marken der
+Tinkerforge GmbH.

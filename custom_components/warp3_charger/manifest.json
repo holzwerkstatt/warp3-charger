@@ -1,0 +1,15 @@
+{
+  "domain": "warp3_charger",
+  "name": "WARP3 Charger",
+  "version": "3.1.0",
+  "documentation": "https://github.com/holzwerkstatt/warp3-charger-ha",
+  "issue_tracker": "https://github.com/holzwerkstatt/warp3-charger-ha/issues",
+  "codeowners": [
+    "@holzwerkstatt"
+  ],
+  "config_flow": true,
+  "iot_class": "local_push",
+  "requirements": [
+    "paho-mqtt>=2.0.0"
+  ]
+}

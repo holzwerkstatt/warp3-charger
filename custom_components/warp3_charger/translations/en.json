@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "WARP3 Charger Setup",
+        "description": "Configure your WARP3 wallbox via MQTT.",
+        "data": {
+          "name": "Name",
+          "uid": "UID (e.g. X1y)",
+          "topic_prefix": "MQTT Topic Prefix",
+          "broker_host": "MQTT Broker Host/IP",
+          "broker_port": "MQTT Broker Port",
+          "broker_username": "MQTT Username (optional)",
+          "broker_password": "MQTT Password (optional)"
+        }
+      }
+    },
+    "error": {
+      "broker_connection_failed": "Could not connect to MQTT broker: {error}"
+    },
+    "abort": {
+      "already_configured": "This WARP3 is already configured"
+    }
+  }
+}

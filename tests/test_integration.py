@@ -1,0 +1,211 @@
+"""Behaviour inside a Home Assistant test instance. The payloads are the ones
+a WARP3 Charger Smart (firmware 2.9) publishes."""
+from __future__ import annotations
+
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.helpers import entity_registry as er
+
+from custom_components.warp3_charger.const import DOMAIN, offered_charge_modes, parse_charge_mode
+
+from .conftest import BASE, UID
+
+STATE = {"iec61851_state": 2, "charger_state": 3, "contactor_state": 27, "contactor_error": 0,
+         "allowed_charging_current": 6000, "error_state": 0, "lock_state": 0, "dc_fault_current_state": 0}
+LOW_LEVEL = {"led_state": 4, "cp_pwm_duty_cycle": 100, "voltages": [12007, 6282, -11969],
+             "resistances": [895, 221], "gpio": [False, False, False, True, False],
+             "charging_time": 0, "time_since_state_change": 433842, "uptime": 585386,
+             "phases_current": 3, "phases_requested": 1}
+PM_CONFIG = {"enabled": True, "phase_switching_mode": 0, "excess_charging_enable": True, "default_mode": 2,
+             "meter_slot_grid_power": 1, "target_power_from_grid": 0, "guaranteed_power": 1380, "cloud_filter_mode": 2}
+
+
+async def _setup(hass, entry, mqtt):
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return mqtt.instances[-1]
+
+
+async def _deliver(hass, client, messages: dict):
+    """Messages arrive on paho's thread, not in the event loop."""
+    for topic, value in messages.items():
+        await hass.async_add_executor_job(client.deliver, topic, value)
+    await hass.async_block_till_done()
+
+
+def _entity(hass, platform, key, suffix=""):
+    entity_id = er.async_get(hass).async_get_entity_id(platform, DOMAIN, f"{UID}_{key}{suffix}")
+    assert entity_id, f"no {platform} {key}"
+    return entity_id
+
+
+def _state(hass, platform, key, suffix=""):
+    return hass.states.get(_entity(hass, platform, key, suffix))
+
+
+async def test_setup_subscribes_and_reads_states(hass, entry, mqtt):
+    client = await _setup(hass, entry, mqtt)
+    assert entry.state is ConfigEntryState.LOADED
+    assert client.subscriptions == [f"{BASE}/#"]
+
+    await _deliver(hass, client, {
+        "evse/state": STATE,
+        "evse/low_level_state": LOW_LEVEL,
+        "meter/values": {"power": 7234.6, "energy_rel": 12.5, "energy_abs": 1234.5678},
+        "power_manager/low_level_state": {"power_at_meter": -1520, "power_available": 2300, "is_3phase": True},
+        "power_manager/charge_mode": {"mode": 7},
+        "charge_limits/active_limits": {"duration": 5, "energy_wh": 12000},
+        "info/version": {"firmware": "2.9.0+69831bfb"},
+    })
+
+    assert _state(hass, "sensor", "evse_state").state == "Lädt"
+    assert _state(hass, "sensor", "charger_state").state == "Lädt"
+    assert float(_state(hass, "sensor", "power").state) == 7235              # meter/values is an object
+    assert float(_state(hass, "sensor", "energy_total").state) == 1234.568
+    assert float(_state(hass, "sensor", "power_at_meter").state) == -1520    # low_level_state
+    assert float(_state(hass, "sensor", "power_available").state) == 2300
+    assert _state(hass, "sensor", "phases_active").state == "3"
+    assert _state(hass, "sensor", "phases_wanted").state == "1"
+    assert _state(hass, "binary_sensor", "three_phase_active").state == "on"
+    assert _state(hass, "binary_sensor", "three_phase_wanted").state == "off"
+    assert _state(hass, "sensor", "charge_mode").state == "Eco+PV"
+    assert float(_state(hass, "sensor", "override_energy").state) == 12.0    # active limits
+    assert _state(hass, "binary_sensor", "charging").state == "on"
+    assert float(_state(hass, "sensor", "allowed_current").state) == 6.0
+
+
+async def test_wallbox_without_meter_has_no_power(hass, entry, mqtt):
+    client = await _setup(hass, entry, mqtt)
+    await _deliver(hass, client, {"meter/values": {"power": None, "energy_rel": None, "energy_abs": None}})
+    assert _state(hass, "sensor", "power").state == "unknown"
+
+
+async def test_charge_modes_follow_the_wallbox(hass, entry, mqtt):
+    client = await _setup(hass, entry, mqtt)
+    select = _entity(hass, "select", "charge_mode", "_select")
+
+    await _deliver(hass, client, {"power_manager/charge_mode": {"mode": 0}})
+    assert hass.states.get(select).attributes["options"] == ["Aus", "Schnell"]    # nothing reported yet
+
+    await _deliver(hass, client, {"charge_manager/supported_charge_modes": [0, 1, 2, 7]})
+    assert hass.states.get(select).attributes["options"] == ["Aus", "PV", "Eco+PV", "Schnell"]
+
+    await _deliver(hass, client, {"charge_manager/supported_charge_modes": [0, 1, 2, 3],
+                                  "power_manager/charge_mode": {"mode": 3}})
+    state = hass.states.get(select)
+    assert state.attributes["options"] == ["Aus", "PV", "Min+PV", "Schnell"]
+    assert state.state == "Min+PV"                                             # not "Eco+PV"
+
+    await hass.services.async_call("select", "select_option", {"entity_id": select, "option": "PV"}, blocking=True)
+    assert client.published[-1] == (f"{BASE}/power_manager/charge_mode_update", {"mode": 2}, False)
+
+
+def test_charge_mode_helpers():
+    assert parse_charge_mode("7") == 7 and parse_charge_mode("Eco+PV") == 7 and parse_charge_mode(3.0) == 3
+    assert parse_charge_mode(True) is None and parse_charge_mode(42) is None
+    assert offered_charge_modes(None) == [1, 0]
+    assert offered_charge_modes([0, 1], current=4) == [1, 4, 0]
+
+
+async def test_writes_use_the_right_topics(hass, entry, mqtt):
+    client = await _setup(hass, entry, mqtt)
+    await _deliver(hass, client, {
+        "power_manager/config": PM_CONFIG,
+        "charge_limits/default_limits": {"duration": 8, "energy_wh": 0},
+        "charge_limits/active_limits": {"duration": 0, "energy_wh": 0},
+    })
+
+    async def call(domain, service, key, suffix, **data):
+        await hass.services.async_call(domain, service, {"entity_id": _entity(hass, domain, key, suffix), **data}, blocking=True)
+        return client.published[-1]
+
+    # 3 A is not a valid charging current: at least 6 A
+    assert await call("number", "set_value", "external_current", "_number", value=3) == (
+        f"{BASE}/evse/external_current_update", {"current": 6000}, False)
+    assert await call("number", "set_value", "external_current", "_number", value=0) == (
+        f"{BASE}/evse/external_current_update", {"current": 0}, False)
+    # command topics are written without "_update"
+    assert await call("number", "set_value", "override_energy_limit", "_number", value=10) == (
+        f"{BASE}/charge_limits/override_energy", {"energy_wh": 10000}, False)
+    assert await call("select", "select_option", "override_duration", "_select", option="2 h") == (
+        f"{BASE}/charge_limits/override_duration", {"duration": 5}, False)
+    # config objects are written back as a whole
+    assert await call("select", "select_option", "default_duration", "_select", option="1 h") == (
+        f"{BASE}/charge_limits/default_limits_update", {"duration": 4, "energy_wh": 0}, False)
+    assert await call("number", "set_value", "default_energy_limit", "_number", value=20) == (
+        f"{BASE}/charge_limits/default_limits_update", {"duration": 8, "energy_wh": 20000}, False)
+    assert await call("switch", "turn_off", "excess_charging_enabled", "_switch") == (
+        f"{BASE}/power_manager/config_update", {**PM_CONFIG, "excess_charging_enable": False}, False)
+    assert await call("switch", "turn_off", "auto_start_charging", "_switch") == (
+        f"{BASE}/evse/auto_start_charging_update", {"auto_start_charging": False}, False)
+    # buttons
+    assert await call("button", "press", "start_charging", "_button") == (f"{BASE}/evse/start_charging", None, False)
+    assert await call("button", "press", "reset_current_limits", "_button") == (
+        f"{BASE}/evse/external_current_update", {"current": 32000}, False)
+
+
+async def test_eco_plan_switch_picks_an_offered_eco_mode(hass, entry, mqtt):
+    client = await _setup(hass, entry, mqtt)
+    switch = _entity(hass, "switch", "eco_charge_plan", "_switch")
+    plan = {"enable": False, "departure": 2, "time": 480, "amount": 4}
+
+    await _deliver(hass, client, {"eco/charge_plan": plan, "power_manager/charge_mode": {"mode": 0},
+                                  "charge_manager/supported_charge_modes": [0, 1, 6, 8]})
+    await hass.services.async_call("switch", "turn_on", {"entity_id": switch}, blocking=True)
+    assert client.published[-2:] == [
+        (f"{BASE}/eco/charge_plan_update", {**plan, "enable": True}, False),
+        (f"{BASE}/power_manager/charge_mode_update", {"mode": 6}, False),     # Eco, as 7 is not offered
+    ]
+
+    client.published.clear()
+    await _deliver(hass, client, {"power_manager/charge_mode": {"mode": 8}})   # already an Eco mode
+    await hass.services.async_call("switch", "turn_on", {"entity_id": switch}, blocking=True)
+    assert [topic for topic, _p, _r in client.published] == [f"{BASE}/eco/charge_plan_update"]
+
+
+async def test_entities_are_unavailable_without_broker(hass, entry, mqtt):
+    client = await _setup(hass, entry, mqtt)
+    await _deliver(hass, client, {"evse/state": STATE})
+    assert _state(hass, "sensor", "evse_state").state == "Lädt"
+
+    await hass.async_add_executor_job(client.drop_connection)
+    await hass.async_block_till_done()
+    assert _state(hass, "sensor", "evse_state").state == "unavailable"
+
+    await hass.async_add_executor_job(client.on_connect, client, None, {}, 0, None)
+    await hass.async_block_till_done()
+    assert _state(hass, "sensor", "evse_state").state == "Lädt"
+    assert client.subscriptions == [f"{BASE}/#", f"{BASE}/#"]                   # subscribed again
+
+
+async def test_failed_connection_leaves_no_client_behind(hass, entry, mqtt):
+    mqtt.connect_ok = False
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert not mqtt.instances[-1].loop_running
+
+
+async def test_diagnostics_and_unload(hass, entry, mqtt):
+    client = await _setup(hass, entry, mqtt)
+    registry = er.async_get(hass)
+    uptime = registry.async_get(_entity(hass, "sensor", "uptime"))
+    assert uptime.disabled_by is not None                                      # changes every second
+    assert registry.async_get(_entity(hass, "sensor", "cp_pwm")).entity_category == "diagnostic"
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert client.disconnected and not client.loop_running
+
+
+async def test_dashboards_only_use_existing_entities(hass, entry, mqtt):
+    """The example dashboards assume the default name "WARP3 Charger"."""
+    import pathlib
+    import re
+
+    await _setup(hass, entry, mqtt)
+    known = {e.entity_id for e in er.async_get(hass).entities.values()}
+    pattern = re.compile(r"\b(?:sensor|binary_sensor|switch|select|number|button|time)\.warp3_charger_[a-z0-9_]+")
+    for path in sorted((pathlib.Path(__file__).parent.parent / "dashboards").glob("*.yaml")):
+        used = set(pattern.findall(path.read_text(encoding="utf-8")))
+        assert used, path.name
+        assert not sorted(used - known), f"{path.name}: {sorted(used - known)}"
