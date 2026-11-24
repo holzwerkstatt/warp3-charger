@@ -7,6 +7,7 @@ from typing import Any, Callable
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -35,6 +36,17 @@ def _bool(c: WARP3Coordinator, topic: str, key: str) -> bool | None:
 def _list_bool(c: WARP3Coordinator, topic: str, key: str, idx: int) -> bool | None:
     v = c.get_path(topic, key)
     if isinstance(v, list) and len(v) > idx:
+        return bool(v[idx])
+    return None
+
+
+WARP3_GPIO_COUNT = 24
+
+
+def _gpio(c: WARP3Coordinator, idx: int) -> bool | None:
+    """A GPIO signal; None on hardware with a different pin assignment."""
+    v = c.get_path("evse/low_level_state", "gpio")
+    if isinstance(v, list) and len(v) == WARP3_GPIO_COUNT:
         return bool(v[idx])
     return None
 
@@ -83,6 +95,9 @@ def _three_phase_wanted(c: WARP3Coordinator) -> bool | None:
     return None if wanted is None else int(wanted) == 3
 
 
+DIAGNOSTIC_KEYS = frozenset({"contactor_0", "contactor_1", "dc_fault", "shutdown_input", "cp_disconnect"})
+
+
 @dataclass(frozen=True)
 class WARP3BinarySensorDef:
     key: str
@@ -109,10 +124,12 @@ BINARY_SENSORS = [
     WARP3BinarySensorDef("eco_charge_plan_enabled", "Eco-Ladeplan aktiv", lambda c: _bool(c, "eco/charge_plan", "enable"), icon="mdi:calendar-clock"),
     WARP3BinarySensorDef("charge_limit_active", "Ladeplan aktiv", _charge_limit_active, icon="mdi:calendar-clock"),
     WARP3BinarySensorDef("front_button_pressed", "Fronttaster gedrückt", lambda c: _bool(c, "evse/button_state", "button_pressed"), icon="mdi:gesture-tap-button"),
-    WARP3BinarySensorDef("gpio_input", "GPIO Eingang", lambda c: _list_bool(c, "evse/low_level_state", "gpio", 0), icon="mdi:electric-switch"),
-    WARP3BinarySensorDef("gpio_output", "GPIO Ausgang", lambda c: _list_bool(c, "evse/low_level_state", "gpio", 1), icon="mdi:electric-switch"),
-    WARP3BinarySensorDef("relay", "Relais", lambda c: _list_bool(c, "evse/low_level_state", "gpio", 3), icon="mdi:electric-switch"),
-    WARP3BinarySensorDef("motor_error", "Motorfehler", lambda c: _list_bool(c, "evse/low_level_state", "gpio", 4), BinarySensorDeviceClass.PROBLEM, "mdi:alert"),
+    # GPIO numbers of the WARP3/WARP4 charge controller (API reference, evse/low_level_state)
+    WARP3BinarySensorDef("contactor_0", "Schütz L1+N", lambda c: _gpio(c, 11), icon="mdi:electric-switch"),
+    WARP3BinarySensorDef("contactor_1", "Schütz L2+L3", lambda c: _gpio(c, 10), icon="mdi:electric-switch"),
+    WARP3BinarySensorDef("dc_fault", "DC-Fehler", lambda c: _gpio(c, 2), BinarySensorDeviceClass.PROBLEM, "mdi:alert"),
+    WARP3BinarySensorDef("shutdown_input", "Abschalteingang", lambda c: _gpio(c, 18), icon="mdi:electric-switch"),
+    WARP3BinarySensorDef("cp_disconnect", "CP-Trennung", lambda c: _gpio(c, 16), icon="mdi:ev-plug-type2-off"),
 ]
 
 
@@ -132,6 +149,8 @@ class WARP3BinarySensor(WARP3Availability, BinarySensorEntity):
         self._attr_name = defn.name
         self._attr_device_class = defn.device_class
         self._attr_icon = defn.icon
+        if defn.key in DIAGNOSTIC_KEYS:
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
         self._attr_device_info = coordinator.device_info()
 
     async def async_added_to_hass(self) -> None:

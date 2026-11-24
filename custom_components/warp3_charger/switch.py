@@ -39,7 +39,6 @@ SWITCHES = [
     SwitchDef("external_clear_on_disconnect", "Externes Limit bei Abstecken löschen", "evse/external_clear_on_disconnect", "clear_on_disconnect", "mdi:ev-plug-type2-off"),
     SwitchDef("management_enabled", "Lastmanagement-Freigabe", "evse/management_enabled", "enabled", "mdi:account-hard-hat"),
     SwitchDef("user_enabled", "Benutzerfreigabe", "evse/user_enabled", "enabled", "mdi:account-check"),
-    SwitchDef("power_manager_enabled", "Power Manager aktiv", "power_manager/config", "enabled", "mdi:solar-power", True),
     SwitchDef("excess_charging_enabled", "PV-Überschuss-Laden aktiv", "power_manager/config", "excess_charging_enable", "mdi:solar-power", True),
     SwitchDef("eco_enabled", "Eco-Modus aktiv", "eco/config", "enable", "mdi:leaf-clock", True),
 ]

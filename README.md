@@ -95,7 +95,7 @@ Hinweis mit dem erwarteten Topic.
 | Art | Entitäten |
 |---|---|
 | Auswahl | Lademodus, Standard-Lademodus, Standard-Ladedauer, aktuelle Ladedauer, Abfahrt des Eco-Ladeplans |
-| Schalter | Externe Freigabe, Autostart, Lastmanagement-Freigabe, Benutzerfreigabe, Power Manager, PV-Überschuss-Laden, Eco-Modus, 3-phasig laden, Eco-Ladeplan, Ladezeitlimit |
+| Schalter | Externe Freigabe, Autostart, Lastmanagement-Freigabe, Benutzerfreigabe, PV-Überschuss-Laden, Eco-Modus, 3-phasig laden, Eco-Ladeplan, Ladezeitlimit |
 | Zahlen | externes und globales Strom-Limit, Ziel-Netzbezug, garantierte Eco-Leistung, Energielimits, Ladedauern, Ladedauer des Eco-Ladeplans |
 | Tasten | Laden starten, Laden stoppen, externe Begrenzung aufheben, Ladeplan und Energielimit deaktivieren |
 | Zeit | Abfahrtszeit des Eco-Ladeplans |
@@ -125,19 +125,20 @@ die die Wallbox meldet:
   Werte dazwischen werden auf 6 A angehoben. Das globale Limit wird in der
   Wallbox gespeichert, das externe nicht. Für Automationen ist das externe
   Limit gedacht; es wirkt nur, wenn „Externe Freigabe" eingeschaltet ist.
-* **Einstellungen, die einen Neustart der Wallbox brauchen:** „Power Manager
-  aktiv", „PV-Überschuss-Laden aktiv", „Eco-Modus aktiv", „Ziel Netzbezug",
-  „Garantierte Eco-Leistung" und „Standard-Lademodus" schreiben in die
-  Konfiguration der Wallbox. Die Wallbox übernimmt sie erst nach einem
-  Neustart.
+* **Einstellungen der Wallbox:** „PV-Überschuss-Laden aktiv", „Eco-Modus
+  aktiv", „Ziel Netzbezug", „Garantierte Eco-Leistung" und
+  „Standard-Lademodus" schreiben in die Konfiguration der Wallbox. Ob die
+  Wallbox sie sofort oder erst nach einem Neustart übernimmt, sagt die
+  Dokumentation nicht; im Zweifel die Wallbox neu starten.
 * **3-phasig laden** wirkt nur, wenn die Phasenumschaltung der Wallbox auf
   „externe Steuerung" steht.
 * **Eco-Ladeplan aktiv** schaltet zusätzlich in einen Eco-Lademodus, den die
   Wallbox anbietet, falls sie nicht schon in einem ist.
 * **Leistung und Energie** liefert nur eine Wallbox mit Zähler. Bei der
   WARP3 Smart bleiben diese Sensoren „unbekannt".
-* **GPIO, Relais, Motorfehler** zeigen die Rohwerte der Wallbox. Ihre
-  Bedeutung unterscheidet sich je nach Hardware-Generation.
+* **Schütz, DC-Fehler, Abschalteingang, CP-Trennung** lesen die Signale des
+  Ladecontrollers nach der Belegung von WARP3 und WARP4. Auf älterer
+  Hardware bleiben sie „unbekannt".
 
 ## Dashboards
 
@@ -178,6 +179,12 @@ logger:
   dazu die Integration entfernen und neu hinzufügen.
 * Zwei Zähler, die sich jede Sekunde ändern („Laufzeit", „Zeit seit
   Statuswechsel"), sind ab Werk deaktiviert.
+* Einige Funktionen nutzen Themen, die in der API-Dokumentation von
+  Tinkerforge nicht beschrieben sind und sich mit einer neuen Firmware
+  ändern können: der Eco-Ladeplan (`eco/charge_plan`), die Liste der
+  angebotenen Lademodi (`charge_manager/supported_charge_modes`) sowie
+  Netzanschlussleistung und PV-Überschuss
+  (`power_manager/low_level_state`).
 * Die Tests laufen gegen einen nachgebildeten Broker mit den Daten einer
   WARP3 Charger Smart (Firmware 2.9).
 
@@ -194,7 +201,8 @@ MQTT-Client durch eine Attrappe. Sie ersetzen keinen Test an echter Hardware.
 ## Herkunft und Lizenz
 
 Eigene Umsetzung auf Grundlage der öffentlichen API-Dokumentation der
-WARP Charger (<https://docs.warp-charger.com>).
+WARP Charger (<https://docs.warp-charger.com>), abgeglichen mit deren Stand
+vom 8. November 2026.
 
 Lizenz: MIT, siehe [LICENSE](LICENSE). WARP und Tinkerforge sind Marken der
 Tinkerforge GmbH.

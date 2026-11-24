@@ -103,6 +103,31 @@ def _phases_wanted(c: WARP3Coordinator) -> int | None:
     )
 
 
+def _contactor_state(c: WARP3Coordinator) -> str | None:
+    """Contactor state as text.
+
+    WARP1/WARP2 report 0..3. WARP3/WARP4 report a bit mask: bit 0 L1+N
+    closed, bit 1 L2+L3 closed, bit 2 error, bit 3 coil driven, bit 4
+    three-phase selected.
+    """
+    value = _int(_dict_val(c, "evse/state", "contactor_state"))
+    if value is None:
+        return None
+    version = _int(_dict_val(c, "evse/hardware_configuration", "evse_version"))
+    if (version is None and value <= 3) or (version is not None and version < 30):
+        return CONTACTOR_STATES.get(value, f"Unbekannt ({value})")
+    if value & 0b00100:
+        return "Fehler"
+    l1n, l2l3 = bool(value & 0b00001), bool(value & 0b00010)
+    if l1n and l2l3:
+        return "Geschlossen (3-phasig)"
+    if l1n:
+        return "Geschlossen (1-phasig)"
+    if l2l3:
+        return f"Unbekannt ({value})"
+    return "Offen"
+
+
 def _firmware(c: WARP3Coordinator) -> str | None:
     v = c.get("info/version")
     return v.get("firmware") if isinstance(v, dict) else None
@@ -169,7 +194,7 @@ OFF_BY_DEFAULT_KEYS = frozenset({"time_since_state_change", "uptime"})
 SENSORS: list[WARP3SensorDef] = [
     WARP3SensorDef("evse_state", "IEC-Status", lambda c: _map(_dict_val(c, "evse/state", "iec61851_state"), EVSE_STATES), icon="mdi:ev-station"),
     WARP3SensorDef("charger_state", "Laderegler-Status", lambda c: _map(_dict_val(c, "evse/state", "charger_state"), CHARGER_STATES), icon="mdi:ev-station"),
-    WARP3SensorDef("contactor_state", "Schütz-Status", lambda c: _map(_dict_val(c, "evse/state", "contactor_state"), CONTACTOR_STATES), icon="mdi:electric-switch"),
+    WARP3SensorDef("contactor_state", "Schütz-Status", _contactor_state, icon="mdi:electric-switch"),
     WARP3SensorDef("contactor_error", "Schütz-Fehlercode", lambda c: _int(_dict_val(c, "evse/state", "contactor_error")), icon="mdi:alert-circle"),
     WARP3SensorDef("error_state", "Fehlerstatus", lambda c: _map(_dict_val(c, "evse/state", "error_state"), ERROR_STATES), icon="mdi:alert"),
     WARP3SensorDef("lock_state", "Kabelverriegelung", lambda c: _map(_dict_val(c, "evse/state", "lock_state"), LOCK_STATES), icon="mdi:lock"),

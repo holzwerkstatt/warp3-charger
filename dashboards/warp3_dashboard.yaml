@@ -118,7 +118,7 @@ views:
           - type: entities
             show_header_toggle: false
             entities:
-              - entity: switch.warp3_charger_power_manager_aktiv
+              - entity: binary_sensor.warp3_charger_power_manager_aktiv
                 name: Power Manager aktiv
               - entity: switch.warp3_charger_pv_uberschuss_laden_aktiv
                 name: PV-Überschuss-Laden aktiv
@@ -206,14 +206,14 @@ views:
                 name: CP-Widerstand
               - entity: sensor.warp3_charger_pp_widerstand
                 name: PP-Widerstand
-              - entity: binary_sensor.warp3_charger_gpio_eingang
-                name: GPIO Eingang
-              - entity: binary_sensor.warp3_charger_gpio_ausgang
-                name: GPIO Ausgang
-              - entity: binary_sensor.warp3_charger_relais
-                name: Relais
-              - entity: binary_sensor.warp3_charger_motorfehler
-                name: Motorfehler
+              - entity: binary_sensor.warp3_charger_abschalteingang
+                name: Abschalteingang
+              - entity: binary_sensor.warp3_charger_cp_trennung
+                name: CP-Trennung
+              - entity: binary_sensor.warp3_charger_schutz_l1_n
+                name: Schütz L1+N
+              - entity: binary_sensor.warp3_charger_dc_fehler
+                name: DC-Fehler
               - entity: sensor.warp3_charger_zeit_seit_statuswechsel
                 name: Zeit seit Statuswechsel
               - entity: sensor.warp3_charger_laufzeit

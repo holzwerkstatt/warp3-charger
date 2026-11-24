@@ -197,6 +197,44 @@ async def test_diagnostics_and_unload(hass, entry, mqtt):
     assert client.disconnected and not client.loop_running
 
 
+async def test_warp3_contactor_and_gpio(hass, entry, mqtt):
+    """WARP3 hardware: the contactor state is a bit mask, the GPIO list has 24 entries."""
+    client = await _setup(hass, entry, mqtt)
+    gpio = [False] * 24
+    gpio[11] = gpio[10] = True                                   # both contactors
+    await _deliver(hass, client, {
+        "evse/hardware_configuration": {"evse_version": 30},
+        "evse/state": STATE,                                     # contactor_state 27 = 0b11011
+        "evse/low_level_state": {**LOW_LEVEL, "gpio": gpio},
+    })
+    assert _state(hass, "sensor", "contactor_state").state == "Geschlossen (3-phasig)"
+    assert _state(hass, "binary_sensor", "contactor_0").state == "on"
+    assert _state(hass, "binary_sensor", "dc_fault").state == "off"
+
+    await _deliver(hass, client, {"evse/state": {**STATE, "contactor_state": 0b01001}})
+    assert _state(hass, "sensor", "contactor_state").state == "Geschlossen (1-phasig)"
+    await _deliver(hass, client, {"evse/state": {**STATE, "contactor_state": 0}})
+    assert _state(hass, "sensor", "contactor_state").state == "Offen"
+    await _deliver(hass, client, {"evse/state": {**STATE, "contactor_state": 0b00100}})
+    assert _state(hass, "sensor", "contactor_state").state == "Fehler"
+
+    # older hardware: plain states, other pin assignment
+    await _deliver(hass, client, {
+        "evse/hardware_configuration": {"evse_version": 20},
+        "evse/state": {**STATE, "contactor_state": 3},
+        "evse/low_level_state": {**LOW_LEVEL, "gpio": [True] * 20},
+    })
+    assert _state(hass, "sensor", "contactor_state").state == "Spannung vor/nach Schütz"
+    assert _state(hass, "binary_sensor", "contactor_0").state == "unknown"
+
+
+async def test_obsolete_power_manager_switch_is_gone(hass, entry, mqtt):
+    await _setup(hass, entry, mqtt)
+    registry = er.async_get(hass)
+    assert registry.async_get_entity_id("switch", DOMAIN, f"{UID}_power_manager_enabled_switch") is None
+    assert registry.async_get_entity_id("binary_sensor", DOMAIN, f"{UID}_power_manager_enabled")
+
+
 async def test_dashboards_only_use_existing_entities(hass, entry, mqtt):
     """The example dashboards assume the default name "WARP3 Charger"."""
     import pathlib

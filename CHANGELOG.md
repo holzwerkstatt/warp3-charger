@@ -1,5 +1,13 @@
 # Änderungen
 
+## 3.2.0
+
+Abgleich mit der API-Dokumentation von Tinkerforge (Stand 8. November 2026):
+
+* Schütz-Status der WARP3 wird als Bitmaske gelesen („Offen", „Geschlossen (1-phasig)", „Geschlossen (3-phasig)", „Fehler") statt „Unbekannt (27)".
+* Die Binärsensoren „GPIO Eingang", „GPIO Ausgang", „Relais" und „Motorfehler" folgten der Belegung der WARP1 und zeigten auf der WARP3 andere Signale. Sie sind ersetzt durch „Schütz L1+N", „Schütz L2+L3", „DC-Fehler", „Abschalteingang" und „CP-Trennung".
+* Der Schalter „Power Manager aktiv" ist entfernt: Das Feld ist laut Dokumentation veraltet und wird von der Wallbox selbst gesetzt. Der Binärsensor bleibt.
+
 ## 3.1.0
 
 Abgleich mit den Daten einer WARP3 Charger Smart (Firmware 2.9):

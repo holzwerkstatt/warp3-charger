@@ -108,7 +108,7 @@ sections:
         entities:
           - entity: switch.warp3_charger_lastmanagement_freigabe
             name: Lastmanagement-Freigabe
-          - entity: switch.warp3_charger_power_manager_aktiv
+          - entity: binary_sensor.warp3_charger_power_manager_aktiv
             name: Power Manager aktiv
           - entity: switch.warp3_charger_pv_uberschuss_laden_aktiv
             name: PV-Überschuss-Laden aktiv
