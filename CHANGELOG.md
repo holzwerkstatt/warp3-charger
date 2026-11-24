@@ -1,5 +1,12 @@
 # Änderungen
 
+## 3.3.0
+
+Alle WARP3-Varianten:
+
+* Wallboxen mit Zähler (WARP3 Pro): Leistung und Energie kommen aus der aktuellen Zähler-API; zusätzlich Leistung, Strom und Spannung je Phase. Die veraltete Zähler-API dient nur noch als Rückfall.
+* Die Obergrenze der Strom-Regler richtet sich nach der Wallbox (16 A bei 11 kW) statt fest 32 A.
+
 ## 3.2.0
 
 Abgleich mit der API-Dokumentation von Tinkerforge (Stand 8. November 2026):

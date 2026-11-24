@@ -30,9 +30,11 @@ Tinkerforge GmbH und wird von ihr weder unterstützt noch geprüft.
   „Benutzerfreigabe", „Lastmanagement-Freigabe" und „Externe Freigabe"
   greifen in die Ladefreigabe der Wallbox ein. Wer nicht weiß, was sie tun,
   lässt sie unverändert.
-* **Kaum erprobt.** Betrieben mit einer einzigen Wallbox (WARP3 Charger Smart
-  22 kW, ohne Zähler). Wallboxen mit Zähler (WARP3 Pro), ältere WARP-Modelle
-  und andere Firmware-Stände sind nicht getestet.
+* **Kaum erprobt.** Die Integration ist für alle WARP3-Varianten ausgelegt
+  (Smart und Pro, 11 kW und 22 kW), betrieben wurde sie aber nur mit einer
+  WARP3 Charger Smart 22 kW ohne Zähler. Die Unterstützung für Wallboxen mit
+  Zähler und für 11-kW-Modelle ist nach der Dokumentation gebaut und nur mit
+  nachgebildeten Daten getestet.
 * **Zugangsdaten.** Benutzername und Passwort des MQTT-Brokers liegen
   unverschlüsselt in der Konfiguration von Home Assistant.
 
@@ -99,7 +101,7 @@ Hinweis mit dem erwarteten Topic.
 | Zahlen | externes und globales Strom-Limit, Ziel-Netzbezug, garantierte Eco-Leistung, Energielimits, Ladedauern, Ladedauer des Eco-Ladeplans |
 | Tasten | Laden starten, Laden stoppen, externe Begrenzung aufheben, Ladeplan und Energielimit deaktivieren |
 | Zeit | Abfahrtszeit des Eco-Ladeplans |
-| Sensoren | Status (IEC, Laderegler, Schütz, Fehler), Lademodus, Leistung und Energie (nur mit Zähler), Stromgrenzen, Phasen, Netzanschlussleistung, PV-Überschuss, Ladelimits, Ladevorgänge, Diagnosewerte |
+| Sensoren | Status (IEC, Laderegler, Schütz, Fehler), Lademodus, Leistung und Energie sowie Leistung, Strom und Spannung je Phase (nur mit Zähler), Stromgrenzen, Phasen, Netzanschlussleistung, PV-Überschuss, Ladelimits, Ladevorgänge, Diagnosewerte |
 
 Solange der MQTT-Broker nicht erreichbar ist, sind alle Entitäten „nicht
 verfügbar".
@@ -122,7 +124,9 @@ die die Wallbox meldet:
 * **Laden stoppen** wirkt nur, solange ein Fahrzeug angeschlossen ist. Als
   dauerhafter Hauptschalter eignet sich der Lademodus „Aus".
 * **Strom-Limits:** 0 A sperrt das Laden, sonst sind mindestens 6 A nötig;
-  Werte dazwischen werden auf 6 A angehoben. Das globale Limit wird in der
+  Werte dazwischen werden auf 6 A angehoben. Die Obergrenze der Regler ist
+  der Strom, auf den die Wallbox eingestellt ist (16 A bei 11 kW, bis 32 A
+  bei 22 kW). Das globale Limit wird in der
   Wallbox gespeichert, das externe nicht. Für Automationen ist das externe
   Limit gedacht; es wirkt nur, wenn „Externe Freigabe" eingeschaltet ist.
 * **Einstellungen der Wallbox:** „PV-Überschuss-Laden aktiv", „Eco-Modus
@@ -134,8 +138,10 @@ die die Wallbox meldet:
   „externe Steuerung" steht.
 * **Eco-Ladeplan aktiv** schaltet zusätzlich in einen Eco-Lademodus, den die
   Wallbox anbietet, falls sie nicht schon in einem ist.
-* **Leistung und Energie** liefert nur eine Wallbox mit Zähler. Bei der
-  WARP3 Smart bleiben diese Sensoren „unbekannt".
+* **Leistung und Energie** liefert nur eine Wallbox mit Zähler (WARP3 Pro
+  oder nachgerüstet). Dann erscheinen zusätzlich Sensoren für Leistung, Strom
+  und Spannung je Phase. Bei der WARP3 Smart bleiben Leistung und Energie
+  „unbekannt", und die Phasen-Sensoren werden nicht angelegt.
 * **Schütz, DC-Fehler, Abschalteingang, CP-Trennung** lesen die Signale des
   Ladecontrollers nach der Belegung von WARP3 und WARP4. Auf älterer
   Hardware bleiben sie „unbekannt".

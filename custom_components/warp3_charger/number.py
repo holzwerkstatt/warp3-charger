@@ -104,6 +104,14 @@ class WARP3Number(WARP3Availability, NumberEntity):
         self.async_write_ha_state()
 
     @property
+    def native_max_value(self) -> float:
+        # charging currents end at what the installation allows (16 A on an
+        # 11 kW wallbox), not at a fixed 32 A
+        if self.defn is not None and self.defn.min_nonzero:
+            return self.coordinator.max_current_a()
+        return self._attr_native_max_value
+
+    @property
     def native_value(self) -> float | None:
         v = self.coordinator.get_path(self.defn.read_topic or self.defn.topic, self.defn.field)
         if v is None:
@@ -114,8 +122,10 @@ class WARP3Number(WARP3Availability, NumberEntity):
             return None
 
     async def async_set_native_value(self, value: float) -> None:
-        if self.defn.min_nonzero and 0 < value < self.defn.min_nonzero:
-            value = self.defn.min_nonzero
+        if self.defn.min_nonzero:
+            value = min(value, self.coordinator.max_current_a())
+            if 0 < value < self.defn.min_nonzero:
+                value = self.defn.min_nonzero
         raw = int(round(value * self.defn.scale_write))
         if self.defn.read_topic:
             # command topic: written as it is, without "_update"

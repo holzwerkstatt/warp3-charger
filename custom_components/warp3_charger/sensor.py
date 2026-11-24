@@ -79,14 +79,29 @@ def _default_mode_label(c: WARP3Coordinator) -> str | None:
     return charge_mode_label(_dict_val(c, "power_manager/config", "default_mode"))
 
 
-# meter/values is {"power": W, "energy_rel": kWh, "energy_abs": kWh}; all
-# null on a wallbox without meter (WARP3 Smart).
+# MeterValueIDs (esp32-firmware, meter_value_id.csv)
+MV_POWER_SUM = 74          # active power, all phases, import minus export [W]
+MV_ENERGY_IMPORT = 209     # active energy, import, absolute [kWh]
+MV_ENERGY_IMEX = 213       # active energy, import plus export, absolute [kWh]
+
+
+# The wallbox's own meter is read through the meters API. The legacy topic
+# meter/values ({"power", "energy_rel", "energy_abs"}) is the fallback. A
+# wallbox without meter (WARP3 Smart) delivers nothing on either.
 def _meter_power(c: WARP3Coordinator) -> float | None:
-    return _num(_dict_val(c, "meter/values", "power"), 1, 0)
+    value = c.meter_value(MV_POWER_SUM)
+    if value is None:
+        value = _dict_val(c, "meter/values", "power")
+    return _num(value, 1, 0)
 
 
 def _meter_energy(c: WARP3Coordinator) -> float | None:
-    return _num(_dict_val(c, "meter/values", "energy_abs"), 1, 3)
+    value = c.meter_value(MV_ENERGY_IMPORT)
+    if value is None:
+        value = c.meter_value(MV_ENERGY_IMEX)
+    if value is None:
+        value = _dict_val(c, "meter/values", "energy_abs")
+    return _num(value, 1, 3)
 
 
 def _phases_active(c: WARP3Coordinator) -> int | None:
@@ -178,6 +193,27 @@ class WARP3SensorDef:
     state_class: Any = None
     unit: str | None = None
     icon: str | None = None
+    # only created once the wallbox's meter reports this MeterValueID
+    meter_value_id: int | None = None
+
+
+def _meter_def(key: str, name: str, value_id: int, device_class: Any, unit: str, digits: int, icon: str) -> WARP3SensorDef:
+    return WARP3SensorDef(
+        key, name, lambda c: _num(c.meter_value(value_id), 1, digits),
+        device_class, SensorStateClass.MEASUREMENT, unit, icon, value_id,
+    )
+
+
+# Per-phase values of a wallbox with meter (WARP3 Pro)
+METER_SENSORS: list[WARP3SensorDef] = [
+    _meter_def(f"{kind}_l{n}", f"{label} L{n}", value_id, device_class, unit, digits, icon)
+    for kind, label, device_class, unit, digits, icon, ids in (
+        ("power", "Leistung", SensorDeviceClass.POWER, UnitOfPower.WATT, 0, "mdi:flash", (39, 48, 57)),
+        ("current", "Strom", SensorDeviceClass.CURRENT, UnitOfElectricCurrent.AMPERE, 2, "mdi:current-ac", (13, 17, 21)),
+        ("voltage", "Spannung", SensorDeviceClass.VOLTAGE, UnitOfElectricPotential.VOLT, 1, "mdi:sine-wave", (1, 2, 3)),
+    )
+    for n, value_id in enumerate(ids, start=1)
+]
 
 
 # Low-level values: shown under "Diagnose". The counters change every second
@@ -253,6 +289,25 @@ SENSORS: list[WARP3SensorDef] = [
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     coordinator: WARP3Coordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities([WARP3Sensor(coordinator, d) for d in SENSORS])
+
+    # The per-phase sensors appear when the wallbox reports a meter that
+    # measures them; a wallbox without meter gets none.
+    added: set[str] = set()
+
+    @callback
+    def _add_meter_sensors() -> None:
+        new = [
+            d for d in METER_SENSORS
+            if d.key not in added and coordinator.has_meter_value(d.meter_value_id)
+        ]
+        if new:
+            added.update(d.key for d in new)
+            async_add_entities([WARP3Sensor(coordinator, d) for d in new])
+
+    _add_meter_sensors()
+    entry.async_on_unload(
+        async_dispatcher_connect(hass, coordinator.signal_update(), _add_meter_sensors)
+    )
 
 
 class WARP3Sensor(WARP3Availability, SensorEntity):

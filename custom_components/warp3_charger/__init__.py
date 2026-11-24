@@ -124,6 +124,42 @@ class WARP3Coordinator:
             serial_number=self.uid,
         )
 
+    def _meter_lists(self) -> tuple[list, list]:
+        """Value ids and values of the wallbox's own meter (meters API)."""
+        slot = self.get_path("evse/meter_config", "slot", default=0)
+        ids = self.data.get(f"meters/{slot}/value_ids")
+        values = self.data.get(f"meters/{slot}/values")
+        if isinstance(ids, list) and isinstance(values, list):
+            return ids, values
+        return [], []
+
+    def has_meter_value(self, value_id: int) -> bool:
+        """True if the wallbox's meter measures this MeterValueID."""
+        return value_id in self._meter_lists()[0]
+
+    def meter_value(self, value_id: int) -> float | None:
+        """A measurement of the wallbox's meter, None if it has none."""
+        ids, values = self._meter_lists()
+        try:
+            value = values[ids.index(value_id)]
+        except (ValueError, IndexError):
+            return None
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value:
+            return None
+        return float(value)
+
+    def max_current_a(self) -> float:
+        """Current the installation allows (slot 0, set on the charge controller).
+
+        16 A on an 11 kW wallbox, up to 32 A on a 22 kW one.
+        """
+        slots = self.data.get("evse/slots")
+        if isinstance(slots, list) and slots and isinstance(slots[0], dict):
+            limit = slots[0].get("max_current")
+            if isinstance(limit, (int, float)) and 6000 <= limit <= 32000:
+                return limit / 1000
+        return 32.0
+
     def _notify(self) -> None:
         """Tell the entities to refresh (callable from the MQTT thread)."""
         self.hass.loop.call_soon_threadsafe(

@@ -235,6 +235,43 @@ async def test_obsolete_power_manager_switch_is_gone(hass, entry, mqtt):
     assert registry.async_get_entity_id("binary_sensor", DOMAIN, f"{UID}_power_manager_enabled")
 
 
+async def test_wallbox_with_meter_uses_the_meters_api(hass, entry, mqtt):
+    """WARP3 Pro: totals and per-phase values from meters/<slot>/values."""
+    client = await _setup(hass, entry, mqtt)
+    registry = er.async_get(hass)
+    assert registry.async_get_entity_id("sensor", DOMAIN, f"{UID}_power_l1") is None   # no meter yet
+
+    await _deliver(hass, client, {
+        "evse/meter_config": {"slot": 0},
+        "meters/0/value_ids": [1, 2, 3, 13, 17, 21, 39, 48, 57, 74, 209, 211],
+        "meters/0/values": [230.1, 231.2, 229.8, 15.91, 15.87, 16.02, 3661.2, 3669.4, 3681.9, 11012.5, 4321.9876, 0.0],
+        "meter/values": {"power": 1.0, "energy_rel": 1.0, "energy_abs": 1.0},        # legacy topic loses
+    })
+    assert float(_state(hass, "sensor", "power").state) == 11012
+    assert float(_state(hass, "sensor", "energy_total").state) == 4321.988
+    assert float(_state(hass, "sensor", "power_l2").state) == 3669
+    assert float(_state(hass, "sensor", "current_l3").state) == 16.02
+    assert float(_state(hass, "sensor", "voltage_l1").state) == 230.1
+
+    # a meter in another slot (e.g. the grid meter) is not the wallbox's own
+    await _deliver(hass, client, {"meters/1/value_ids": [74], "meters/1/values": [-5000.0],
+                                  "meters/0/values": [230.0, 230.0, 230.0, 0, 0, 0, 0, 0, 0, 0.0, 4321.99, 0.0]})
+    assert float(_state(hass, "sensor", "power").state) == 0
+
+
+async def test_current_range_follows_the_installation(hass, entry, mqtt):
+    client = await _setup(hass, entry, mqtt)
+    number = _entity(hass, "number", "external_current", "_number")
+    await _deliver(hass, client, {"evse/external_current": {"current": 32000}})
+    assert hass.states.get(number).attributes["max"] == 32                      # nothing known yet
+
+    # 11 kW wallbox: slot 0 (supply cable) allows 16 A
+    await _deliver(hass, client, {"evse/slots": [{"max_current": 16000, "active": True},
+                                                 {"max_current": 32000, "active": True}],
+                                  "evse/external_current": {"current": 16000}})
+    assert hass.states.get(number).attributes["max"] == 16
+
+
 async def test_dashboards_only_use_existing_entities(hass, entry, mqtt):
     """The example dashboards assume the default name "WARP3 Charger"."""
     import pathlib
