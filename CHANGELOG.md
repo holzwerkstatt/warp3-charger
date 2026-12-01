@@ -1,5 +1,9 @@
 # Änderungen
 
+## 3.4.1
+
+* README: Links zu den Übersetzungen (English, Français, Español) stehen jetzt direkt unter dem Titel. Am Code hat sich nichts geändert.
+
 ## 3.4.0
 
 * Befehle, die nicht gesendet werden können (keine Verbindung zum Broker, Einstellungen der Wallbox noch nicht empfangen), melden jetzt einen Fehler in Home Assistant, statt stillschweigend zu verschwinden.
