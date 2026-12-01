@@ -71,7 +71,7 @@ class WARP3DepartureTime(WARP3Availability, TimeEntity, RestoreEntity):
         t = _minutes_to_time(self.coordinator.get_path("eco/charge_plan", "time"))
         if t is not None:
             self._attr_native_value = t
-        self.async_write_ha_state()
+        WARP3Availability._handle_update(self)
 
     @property
     def native_value(self) -> time | None:

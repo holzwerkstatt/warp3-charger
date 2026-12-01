@@ -13,13 +13,32 @@
           "broker_username": "MQTT Benutzername (optional)",
           "broker_password": "MQTT Passwort (optional)"
         }
+      },
+      "reconfigure": {
+        "title": "MQTT-Verbindung ändern",
+        "description": "Verbindung zum Broker ändern. Bleibt das Passwort leer, gilt das gespeicherte weiter.",
+        "data": {
+          "broker_host": "MQTT Broker Host/IP",
+          "broker_port": "MQTT Broker Port",
+          "broker_username": "MQTT Benutzername (optional)",
+          "broker_password": "MQTT Passwort (optional)"
+        }
       }
     },
     "error": {
       "broker_connection_failed": "Verbindung zum MQTT Broker fehlgeschlagen: {error}"
     },
     "abort": {
-      "already_configured": "Diese WARP3 ist bereits konfiguriert"
+      "already_configured": "Diese WARP3 ist bereits konfiguriert",
+      "reconfigure_successful": "Verbindung geändert."
+    }
+  },
+  "exceptions": {
+    "not_connected": {
+      "message": "Keine Verbindung zum MQTT-Broker. Der Befehl wurde nicht gesendet."
+    },
+    "config_missing": {
+      "message": "Die Wallbox hat ihre Einstellungen ({topic}) noch nicht gesendet. Bitte gleich noch einmal versuchen."
     }
   }
 }

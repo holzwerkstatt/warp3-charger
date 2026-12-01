@@ -12,7 +12,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import WARP3Coordinator
-from .entity import WARP3Availability
+from .entity import WARP3Availability, config_missing
 from .const import DOMAIN, parse_charge_mode
 
 # Eco+PV first: it is what the WARP web interface uses with PV and Eco enabled
@@ -61,9 +61,6 @@ class WARP3BaseSwitch(WARP3Availability, SwitchEntity):
         await super().async_added_to_hass()
         self.async_on_remove(async_dispatcher_connect(self.hass, self.coordinator.signal_update(), self._handle_update))
 
-    @callback
-    def _handle_update(self) -> None:
-        self.async_write_ha_state()
 
 
 class WARP3GenericSwitch(WARP3BaseSwitch):
@@ -83,8 +80,7 @@ class WARP3GenericSwitch(WARP3BaseSwitch):
         if self.defn.config_topic:
             cfg = self.coordinator.get(self.defn.topic)
             if not isinstance(cfg, dict):
-                _LOGGER.warning("No config available for %s", self.defn.topic)
-                return
+                raise config_missing(self.defn.topic)
             payload = dict(cfg)
             payload[self.defn.field] = value
         else:
@@ -110,7 +106,10 @@ class WARP3ThreePhaseSwitch(WARP3BaseSwitch):
     def is_on(self) -> bool | None:
         wanted = self.coordinator.get_path("power_manager/external_control", "phases_wanted")
         if wanted is not None:
-            return int(wanted) == 3
+            try:
+                return int(wanted) == 3
+            except (TypeError, ValueError):
+                return None
         is_3 = self.coordinator.get_path("power_manager/low_level_state", "is_3phase")
         return None if is_3 is None else bool(is_3)
 

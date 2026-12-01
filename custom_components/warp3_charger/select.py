@@ -11,7 +11,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import WARP3Coordinator
-from .entity import WARP3Availability
+from .entity import WARP3Availability, config_missing
 from .const import (
     DOMAIN,
     DURATION_CODE_LABELS,
@@ -71,9 +71,6 @@ class WARP3Select(WARP3Availability, SelectEntity):
         await super().async_added_to_hass()
         self.async_on_remove(async_dispatcher_connect(self.hass, self.coordinator.signal_update(), self._handle_update))
 
-    @callback
-    def _handle_update(self) -> None:
-        self.async_write_ha_state()
 
     def _raw(self):
         return self.coordinator.get_path(self.defn.topic, self.defn.field)
@@ -129,8 +126,7 @@ class WARP3Select(WARP3Availability, SelectEntity):
         if self.defn.config_topic:
             cfg = self.coordinator.get(self.defn.topic)
             if not isinstance(cfg, dict):
-                _LOGGER.warning("No config available for %s", self.defn.topic)
-                return
+                raise config_missing(self.defn.topic)
             payload = dict(cfg)
             payload[self.defn.field] = raw
         else:

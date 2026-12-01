@@ -58,7 +58,7 @@ def _connected(c: WARP3Coordinator) -> bool | None:
 
 def _charging(c: WARP3Coordinator) -> bool | None:
     s = c.get_path("evse/state", "iec61851_state")
-    return None if s is None else int(s) == 2
+    return None if s is None else int(s) in (2, 3)   # C, or D (with ventilation)
 
 
 def _problem(c: WARP3Coordinator) -> bool | None:
@@ -157,9 +157,6 @@ class WARP3BinarySensor(WARP3Availability, BinarySensorEntity):
         await super().async_added_to_hass()
         self.async_on_remove(async_dispatcher_connect(self.hass, self.coordinator.signal_update(), self._handle_update))
 
-    @callback
-    def _handle_update(self) -> None:
-        self.async_write_ha_state()
 
     @property
     def is_on(self) -> bool | None:

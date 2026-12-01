@@ -12,7 +12,8 @@ import paho.mqtt.client as mqtt
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
@@ -160,6 +161,21 @@ class WARP3Coordinator:
                 return limit / 1000
         return 32.0
 
+    def _update_device(self) -> None:
+        """Keep model and firmware in the device registry up to date."""
+        registry = dr.async_get(self.hass)
+        device = registry.async_get_device(identifiers={(DOMAIN, self.uid)})
+        if device is None:
+            return
+        info = self.device_info()
+        changes = {
+            key: info[key]
+            for key in ("model", "sw_version")
+            if info.get(key) is not None and getattr(device, key) != info[key]
+        }
+        if changes:
+            registry.async_update_device(device.id, **changes)
+
     def _notify(self) -> None:
         """Tell the entities to refresh (callable from the MQTT thread)."""
         self.hass.loop.call_soon_threadsafe(
@@ -199,11 +215,9 @@ class WARP3Coordinator:
                 self._client.on_message = self._on_message
 
                 _LOGGER.info(
-                    "Connecting to MQTT broker %s:%d as user '%s'",
-                    self.broker_host,
-                    self.broker_port,
-                    self.broker_username or "(anonymous)",
+                    "Connecting to MQTT broker %s:%d", self.broker_host, self.broker_port
                 )
+                _LOGGER.debug("MQTT user: %s", self.broker_username or "(anonymous)")
 
                 self._client.connect(
                     self.broker_host,
@@ -342,10 +356,10 @@ class WARP3Coordinator:
             topic = msg.topic
             payload = msg.payload
 
-            # Log first 5 messages
+            # Log first 5 messages (debug: payloads may contain network details)
             if self._message_count <= 5:
                 preview = payload[:200] if payload else b"(empty)"
-                _LOGGER.info(
+                _LOGGER.debug(
                     "📨 MQTT msg #%d: '%s' = %s",
                     self._message_count,
                     topic,
@@ -370,6 +384,9 @@ class WARP3Coordinator:
                     return   # the wallbox repeats unchanged states
                 self.data[rel_topic] = data
 
+            if rel_topic in ("info/name", "info/version"):
+                # model and firmware usually arrive after the entities were set up
+                self.hass.loop.call_soon_threadsafe(self._update_device)
             self._notify()
 
         except Exception as err:
@@ -400,6 +417,13 @@ class WARP3Coordinator:
                 return default
         return value if value is not None else default
 
+    def _ensure_connected(self) -> None:
+        """Commands fail visibly instead of being dropped without notice."""
+        if not self._client or not self._connected:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="not_connected"
+            )
+
     async def async_publish(
         self,
         rel_topic: str,
@@ -411,9 +435,7 @@ class WARP3Coordinator:
         Adds '_update' suffix to topic - used for state updates.
         Example: rel_topic='evse/external_current' → 'warp3/X1y/evse/external_current_update'
         """
-        if not self._client or not self._connected:
-            _LOGGER.error("Cannot publish - MQTT not connected")
-            return
+        self._ensure_connected()
 
         topic = f"{self.topic_base}/{rel_topic}_update"
         await self._publish_raw(topic, payload, retain)
@@ -430,9 +452,7 @@ class WARP3Coordinator:
         WARP uses direct write topics for command-like endpoints such as
         charge_limits/override_duration and charge_limits/override_energy.
         """
-        if not self._client or not self._connected:
-            _LOGGER.error("Cannot publish - MQTT not connected")
-            return
+        self._ensure_connected()
 
         topic = f"{self.topic_base}/{rel_topic}"
         await self._publish_raw(topic, payload, retain)
@@ -446,9 +466,7 @@ class WARP3Coordinator:
 
         Used for actions like evse/start_charging, evse/stop_charging.
         """
-        if not self._client or not self._connected:
-            _LOGGER.error("Cannot publish - MQTT not connected")
-            return
+        self._ensure_connected()
 
         topic = f"{self.topic_base}/{rel_topic}"
         await self._publish_raw(topic, payload, retain=False)
