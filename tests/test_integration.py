@@ -284,3 +284,90 @@ async def test_dashboards_only_use_existing_entities(hass, entry, mqtt):
         used = set(pattern.findall(path.read_text(encoding="utf-8")))
         assert used, path.name
         assert not sorted(used - known), f"{path.name}: {sorted(used - known)}"
+
+
+async def test_commands_fail_visibly(hass, entry, mqtt):
+    """A command that cannot be sent is reported, not silently dropped."""
+    import pytest
+    from homeassistant.exceptions import HomeAssistantError
+
+    client = await _setup(hass, entry, mqtt)
+    switch = _entity(hass, "switch", "excess_charging_enabled", "_switch")
+
+    # the power manager configuration has not arrived yet
+    with pytest.raises(HomeAssistantError, match="power_manager/config"):
+        await hass.services.async_call("switch", "turn_on", {"entity_id": switch}, blocking=True)
+
+    # broker gone: the button is unavailable, but a script may still press it
+    await hass.async_add_executor_job(client.drop_connection)
+    await hass.async_block_till_done()
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    with pytest.raises(HomeAssistantError) as err:
+        await coordinator.async_publish_action("evse/start_charging", None)
+    assert err.value.translation_key == "not_connected"
+    assert client.published == []
+
+
+async def test_entities_only_write_changed_states(hass, entry, mqtt):
+    """The wallbox sends low_level_state every second; only what changed is written."""
+    from unittest.mock import patch
+    from homeassistant.helpers.entity import Entity
+
+    client = await _setup(hass, entry, mqtt)
+    await _deliver(hass, client, {"evse/state": STATE, "evse/low_level_state": LOW_LEVEL})
+    evse_state = _entity(hass, "sensor", "evse_state")
+    cp_pwm = _entity(hass, "sensor", "cp_pwm")
+
+    writes: list[str] = []
+    original = Entity.async_write_ha_state
+
+    def _count(self):
+        writes.append(self.entity_id)
+        return original(self)
+
+    with patch.object(Entity, "async_write_ha_state", _count):
+        for second in range(1, 4):           # only the uptime changes
+            await _deliver(hass, client, {"evse/low_level_state": {**LOW_LEVEL, "uptime": 585386 + second * 1000}})
+        assert evse_state not in writes and cp_pwm not in writes
+
+        await _deliver(hass, client, {"evse/low_level_state": {**LOW_LEVEL, "cp_pwm_duty_cycle": 250}})
+        assert cp_pwm in writes and evse_state not in writes
+    assert float(hass.states.get(cp_pwm).state) == 25.0
+
+
+async def test_charging_includes_state_d(hass, entry, mqtt):
+    client = await _setup(hass, entry, mqtt)
+    await _deliver(hass, client, {"evse/state": {**STATE, "iec61851_state": 3}})
+    assert _state(hass, "binary_sensor", "charging").state == "on"
+
+
+async def test_device_gets_model_and_firmware_later(hass, entry, mqtt):
+    from homeassistant.helpers import device_registry as dr
+
+    client = await _setup(hass, entry, mqtt)
+    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, UID)})
+    assert device.sw_version is None
+
+    await _deliver(hass, client, {"info/name": {"display_type": "WARP3 Charger Pro"},
+                                  "info/version": {"firmware": "2.9.0+69831bfb"}})
+    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, UID)})
+    assert device.model == "WARP3 Charger Pro" and device.sw_version == "2.9.0+69831bfb"
+
+
+async def test_reconfigure_changes_the_broker(hass, entry, mqtt):
+    from unittest.mock import patch
+
+    hass.config_entries.async_update_entry(entry, data={**entry.data, "broker_username": "ha", "broker_password": "secret"})
+    await _setup(hass, entry, mqtt)
+
+    result = await entry.start_reconfigure_flow(hass)
+    assert result["step_id"] == "reconfigure"
+    with patch("custom_components.warp3_charger.config_flow._validate_broker", return_value=(True, "")) as check:
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {
+            "broker_host": "new-broker.test", "broker_port": 1884, "broker_username": "ha"})
+    await hass.async_block_till_done()
+
+    assert result["type"] == "abort" and result["reason"] == "reconfigure_successful"
+    check.assert_called_once_with("new-broker.test", 1884, "ha", "secret")       # password kept
+    assert entry.data["broker_host"] == "new-broker.test" and entry.data["broker_password"] == "secret"
+    assert entry.data["uid"] == UID

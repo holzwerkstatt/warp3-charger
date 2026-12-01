@@ -4,10 +4,15 @@ Inoffizielle Home-Assistant-Integration für die Wallbox **Tinkerforge WARP3
 Charger**. Sie liest den Zustand der Wallbox über MQTT und kann sie bedienen:
 Lademodus, Ladestrom, Ladelimits, Eco-Ladeplan, Start und Stopp.
 
-*English summary: unofficial Home Assistant integration for the Tinkerforge
-WARP3 Charger wallbox, using the wallbox's MQTT interface (read and control).
-Not affiliated with Tinkerforge. Use at your own risk, no warranty, no
-support. Entity names and documentation are in German.*
+*English: unofficial Home Assistant integration for the Tinkerforge WARP3
+Charger wallbox, using the wallbox's MQTT interface (read and control). Not
+affiliated with Tinkerforge. Use at your own risk, no warranty, no support.
+Entity names are in German.*
+
+*[Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Español](README.es.md)*
+
+Die englische, französische und spanische Fassung sind KI-generierte
+Übersetzungen dieser Dokumentation.
 
 ## ⚠️ Nutzung auf eigene Gefahr
 
@@ -49,7 +54,7 @@ Lizenz selbst anpassen.
 
 ## Voraussetzungen
 
-* Home Assistant 2025.3 oder neuer
+* Home Assistant 2025.3 oder neuer; das Icon der Integration erscheint ab 2026.3
 * Ein MQTT-Broker im Netzwerk (zum Beispiel das Add-on „Mosquitto broker")
 * WARP3 Charger mit aktivierter MQTT-Schnittstelle
 
@@ -91,6 +96,10 @@ gelesen zu haben.
 
 Erscheinen nach 30 Sekunden keine Werte, steht im Log von Home Assistant ein
 Hinweis mit dem erwarteten Topic.
+
+**Broker-Daten später ändern:** Einstellungen → Geräte & Dienste → WARP3
+Charger → ⋮ → **Neu konfigurieren**. Bleibt das Passwort leer, gilt das
+gespeicherte weiter.
 
 ## Was die Integration bietet
 
@@ -165,6 +174,8 @@ Suchen und Ersetzen anpassen.
 | Einrichtung meldet „Verbindung zum MQTT Broker fehlgeschlagen" | Adresse, Port oder Zugangsdaten des Brokers stimmen nicht |
 | Integration lädt, aber alle Werte bleiben „unbekannt" | Topic-Präfix oder UID stimmen nicht mit der Wallbox überein; MQTT an der Wallbox nicht aktiv |
 | Schalten hat keine Wirkung | MQTT an der Wallbox steht auf „Nur lesen"; oder die Einstellung braucht einen Neustart der Wallbox |
+| Meldung „Keine Verbindung zum MQTT-Broker" beim Schalten | Der Broker ist nicht erreichbar; der Befehl wurde nicht gesendet |
+| Meldung „Die Wallbox hat ihre Einstellungen … noch nicht gesendet" | Kurz nach dem Start von Home Assistant; einen Moment warten und erneut versuchen |
 | Lademodus lässt sich nicht wählen | Die Wallbox bietet ihn nicht an (PV-Überschuss oder Eco nicht aktiv) |
 | Alle Entitäten „nicht verfügbar" | Der MQTT-Broker ist nicht erreichbar |
 
@@ -181,8 +192,6 @@ logger:
 * Namen und Zustandstexte der Entitäten sind deutsch und nicht übersetzbar.
 * Die Integration erkennt nicht, ob die Wallbox selbst noch am Broker hängt.
   Fällt die Wallbox aus, bleiben die letzten Werte stehen.
-* Die Zugangsdaten des Brokers lassen sich nach der Einrichtung nicht ändern;
-  dazu die Integration entfernen und neu hinzufügen.
 * Zwei Zähler, die sich jede Sekunde ändern („Laufzeit", „Zeit seit
   Statuswechsel"), sind ab Werk deaktiviert.
 * Einige Funktionen nutzen Themen, die in der API-Dokumentation von

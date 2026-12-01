@@ -1,5 +1,16 @@
 # Änderungen
 
+## 3.4.0
+
+* Befehle, die nicht gesendet werden können (keine Verbindung zum Broker, Einstellungen der Wallbox noch nicht empfangen), melden jetzt einen Fehler in Home Assistant, statt stillschweigend zu verschwinden.
+* Entitäten schreiben ihren Zustand nur noch, wenn er sich geändert hat. Die Wallbox sendet einige Werte jede Sekunde; das entlastet Home Assistant deutlich.
+* „Lädt“ ist auch im IEC-Zustand D (Laden mit Belüftung) an.
+* Modell und Firmware im Gerät werden nachgetragen, sobald die Wallbox sie meldet.
+* MQTT-Broker: Passwort wird verdeckt eingegeben; Adresse, Port und Zugangsdaten lassen sich über „Neu konfigurieren“ ändern.
+* Broker-Benutzername und erste MQTT-Nachrichten stehen nur noch im Debug-Log.
+* Eigenes Icon (ab Home Assistant 2026.3), Dokumentation auch auf Englisch, Französisch und Spanisch (KI-generierte Übersetzungen), automatische Prüfungen (HACS, hassfest, Tests).
+* Das Repository heißt jetzt `warp3-charger`.
+
 ## 3.3.0
 
 Alle WARP3-Varianten:

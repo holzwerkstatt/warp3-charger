@@ -8,6 +8,11 @@ import voluptuous as vol
 
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResult
+from homeassistant.helpers.selector import (
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 
 from .const import (
     CONF_BROKER_HOST,
@@ -82,6 +87,30 @@ async def _validate_broker(
     return False, error_msg[0] or "Timeout - Broker nicht erreichbar"
 
 
+_PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+
+
+def _broker_fields(defaults: dict[str, Any]) -> dict:
+    """Schema fields for the broker connection.
+
+    The password is entered hidden and never filled in again, so it does
+    not show up in the form.
+    """
+    return {
+        vol.Required(
+            CONF_BROKER_HOST, default=defaults.get(CONF_BROKER_HOST, "")
+        ): str,
+        vol.Required(
+            CONF_BROKER_PORT,
+            default=defaults.get(CONF_BROKER_PORT, DEFAULT_BROKER_PORT),
+        ): int,
+        vol.Optional(
+            CONF_BROKER_USERNAME, default=defaults.get(CONF_BROKER_USERNAME, "")
+        ): str,
+        vol.Optional(CONF_BROKER_PASSWORD): _PASSWORD,
+    }
+
+
 class WARP3ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """WARP3 Charger config flow."""
 
@@ -142,28 +171,55 @@ class WARP3ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     CONF_TOPIC_PREFIX,
                     default=defaults.get(CONF_TOPIC_PREFIX, DEFAULT_TOPIC_PREFIX),
                 ): str,
-                vol.Required(
-                    CONF_BROKER_HOST,
-                    default=defaults.get(CONF_BROKER_HOST, ""),
-                ): str,
-                vol.Required(
-                    CONF_BROKER_PORT,
-                    default=defaults.get(CONF_BROKER_PORT, DEFAULT_BROKER_PORT),
-                ): int,
-                vol.Optional(
-                    CONF_BROKER_USERNAME,
-                    default=defaults.get(CONF_BROKER_USERNAME, ""),
-                ): str,
-                vol.Optional(
-                    CONF_BROKER_PASSWORD,
-                    default=defaults.get(CONF_BROKER_PASSWORD, ""),
-                ): str,
+                **_broker_fields(defaults),
             }
         )
 
         return self.async_show_form(
             step_id="user",
             data_schema=schema,
+            errors=errors,
+            description_placeholders=description_placeholders,
+        )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Change the broker connection without setting the wallbox up again.
+
+        An empty password field keeps the stored password.
+        """
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        description_placeholders: dict[str, str] = {}
+
+        if user_input is not None:
+            host = user_input[CONF_BROKER_HOST].strip()
+            port = user_input[CONF_BROKER_PORT]
+            username = user_input.get(CONF_BROKER_USERNAME, "").strip()
+            password = user_input.get(CONF_BROKER_PASSWORD) or (
+                entry.data.get(CONF_BROKER_PASSWORD, "") if username else ""
+            )
+            success, error = await _validate_broker(
+                host, port, username or None, password or None
+            )
+            if success:
+                return self.async_update_reload_and_abort(
+                    entry,
+                    data_updates={
+                        CONF_BROKER_HOST: host,
+                        CONF_BROKER_PORT: port,
+                        CONF_BROKER_USERNAME: username,
+                        CONF_BROKER_PASSWORD: password,
+                    },
+                )
+            errors["base"] = "broker_connection_failed"
+            description_placeholders["error"] = error
+
+        defaults = user_input or dict(entry.data)
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=vol.Schema(_broker_fields(defaults)),
             errors=errors,
             description_placeholders=description_placeholders,
         )
