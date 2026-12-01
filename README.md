@@ -1,5 +1,7 @@
 # WARP3 Charger für Home Assistant
 
+*[Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Español](README.es.md)*
+
 Inoffizielle Home-Assistant-Integration für die Wallbox **Tinkerforge WARP3
 Charger**. Sie liest den Zustand der Wallbox über MQTT und kann sie bedienen:
 Lademodus, Ladestrom, Ladelimits, Eco-Ladeplan, Start und Stopp.
@@ -8,8 +10,6 @@ Lademodus, Ladestrom, Ladelimits, Eco-Ladeplan, Start und Stopp.
 Charger wallbox, using the wallbox's MQTT interface (read and control). Not
 affiliated with Tinkerforge. Use at your own risk, no warranty, no support.
 Entity names are in German.*
-
-*[Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Español](README.es.md)*
 
 Die englische, französische und spanische Fassung sind KI-generierte
 Übersetzungen dieser Dokumentation.
