@@ -1,0 +1,78 @@
+name: Fehler melden / Bug report
+description: Etwas funktioniert nicht wie beschrieben. / Something does not work as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > [!WARNING]
+        > **Keine persönlichen Daten melden. / Do not post personal data.**
+        > Issues sind öffentlich und werden von Suchmaschinen erfasst. Entferne vor dem Absenden aus Text, Logs und Screenshots: / Issues are public and indexed by search engines. Before submitting, remove from text, logs and screenshots:
+        > - Seriennummer und UID der Wallbox / serial number and UID of the charger
+        > - MQTT-Benutzer und -Passwort / MQTT user and password
+        > - öffentliche IP-Adressen und Hostnamen / public IP addresses and host names
+        >
+        > Die UID steht im Log in jedem Topic, z. B. `warp3/X1y/…` → `warp3/XXX/…`. / The UID appears in every topic of the log, e.g. `warp3/X1y/…` → `warp3/XXX/…`.
+
+        Dies ist ein privates Projekt ohne Anspruch auf Support (siehe README). /
+        This is a personal project without any claim to support (see README).
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Vor dem Absenden / Before submitting
+      options:
+        - label: Ich habe die README einschließlich „Fehlerbehebung“ gelesen. / I have read the README including troubleshooting.
+          required: true
+        - label: Ich habe alle persönlichen Daten (siehe oben) entfernt. / I have removed all personal data (see above).
+          required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version der Integration / Integration version
+      placeholder: "3.4.0"
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Home-Assistant-Version / Home Assistant version
+      placeholder: "2026.11.2"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Wallbox
+      description: "Variante (Smart/Pro, 11/22 kW), Zähler ja/nein, Firmware-Version. / Variant (Smart/Pro, 11/22 kW), meter yes/no, firmware version."
+      placeholder: "WARP3 Charger Smart 22 kW, ohne Zähler, Firmware 2.9.0"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Was passiert? / What happens?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Was hast du erwartet? / What did you expect?
+  - type: textarea
+    id: steps
+    attributes:
+      label: Schritte zum Nachstellen / Steps to reproduce
+  - type: textarea
+    id: log
+    attributes:
+      label: Debug-Log
+      description: |
+        In `configuration.yaml` / in `configuration.yaml`:
+        ```yaml
+        logger:
+          logs:
+            custom_components.warp3_charger: debug
+        ```
+        Home Assistant neu starten, Fehler nachstellen, Log unter Einstellungen → System → Protokolle. / Restart Home Assistant, reproduce the problem, get the log under Settings → System → Logs.
+
+        **Vorher persönliche Daten entfernen. / Remove personal data first.**
+      render: shell
