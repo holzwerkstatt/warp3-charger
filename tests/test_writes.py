@@ -167,6 +167,10 @@ async def test_energy_total_keeps_its_source(hass, entry, mqtt):
     assert hass.states.get(entity_id).state == "unknown"
 
 
-async def test_client_id_is_unique_per_instance(hass, entry, mqtt):
-    client = await _setup(hass, entry, mqtt)
-    assert client.client_id == f"ha-warp3-X1y-{entry.entry_id[:8]}"
+async def test_client_id_differs_per_start(hass, entry, mqtt):
+    import re
+    first = (await _setup(hass, entry, mqtt)).client_id
+    assert re.fullmatch(r"ha-warp3-X1y-[0-9a-f]{8}", first)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert mqtt.instances[-1].client_id != first

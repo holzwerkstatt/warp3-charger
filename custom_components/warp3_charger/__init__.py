@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import secrets
 import threading
 from typing import Any
 
@@ -192,9 +193,11 @@ class WARP3Coordinator:
         def _connect_blocking() -> bool:
             """Synchronous connect (runs in executor)."""
             try:
-                # unique per Home Assistant instance: two instances (e.g. a test
-                # instance) on one broker would otherwise disconnect each other
-                client_id = f"ha-warp3-{self.uid}-{self.entry.entry_id[:8]}"
+                # random per start: two Home Assistant instances on one broker (e.g. a
+                # test instance restored from a backup, same entry_id) would otherwise
+                # disconnect each other. MQTT 3.1.1 with clean session (paho's default),
+                # so no broker session depends on the id.
+                client_id = f"ha-warp3-{self.uid}-{secrets.token_hex(4)}"
                 self._client = mqtt.Client(
                     mqtt.CallbackAPIVersion.VERSION2,
                     client_id=client_id,

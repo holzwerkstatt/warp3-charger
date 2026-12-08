@@ -7,11 +7,11 @@ Nach dem Review für HACS (hacs/default#15343): Auf die Wallbox wird nur noch ge
 * Eco-Ladeplan (Dauer, Abfahrt, Abfahrtszeit, Ein/Aus), Standard-Ladedauer und Ladezeitlimit schreiben keine Standardwerte mehr, wenn die Wallbox die Einstellung noch nicht gemeldet hat. Stattdessen meldet Home Assistant einen Fehler. Vorher konnte z. B. ein täglicher Eco-Ladeplan um 08:00 entstehen oder das Standard-Energielimit auf 0 gesetzt werden.
 * „Eco-Ladeplan aktiv" schaltet nur noch den Ladeplan, nicht mehr zusätzlich den Lademodus.
 * „Externe Begrenzung aufheben" setzt den Strom, den die Installation erlaubt (z. B. 16 A bei 11 kW), statt fest 32 A.
-* Der Knopf „Ladeplan deaktivieren" heißt jetzt „Zeitlimit deaktivieren". Er hebt das Zeitlimit des aktuellen Ladevorgangs auf, nicht den Eco-Ladeplan. Bestehende Installationen behalten die Entitäts-ID. Das mitgelieferte Dashboard nutzt für neue Installationen `button.warp3_charger_zeitlimit_deaktivieren`.
+* Der Knopf „Ladeplan deaktivieren" heißt jetzt „Zeitlimit deaktivieren". Er hebt das Zeitlimit des aktuellen Ladevorgangs auf, nicht den Eco-Ladeplan. Bestehende Installationen behalten die Entitäts-ID `button.warp3_charger_ladeplan_deaktivieren`. Die mitgelieferten Dashboards nutzen die ID neuer Installationen, `button.warp3_charger_zeitlimit_deaktivieren`. Wer die Integration schon hatte und ein Dashboard neu importiert, ändert diese eine Zeile auf die alte ID.
 * Die Ladedauer-Zahlen heißen „Standard-Ladedauer (Stunden)" und „Aktuelle Ladedauer (Stunden)", damit sie sich von den gleichnamigen Auswahlen unterscheiden.
 * Die Eco-Abfahrtszeit zeigt nur noch, was die Wallbox meldet (vorher nach einem Neustart den zuletzt gespeicherten Wert).
 * Fehlgeschlagene MQTT-Sendungen werden als Fehler gemeldet, eine unbekannte Auswahl ebenso.
-* Eindeutige MQTT-Client-ID je Home-Assistant-Instanz, sauberes Trennen beim Beenden, „Neu konfigurieren" lädt nur noch einmal neu, verständliche Meldung bei falschem Broker-Passwort.
+* MQTT-Client-ID mit zufälligem Zusatz je Start (zwei Instanzen am selben Broker trennen sich nicht mehr gegenseitig), sauberes Trennen beim Beenden, „Neu konfigurieren" lädt nur noch einmal neu, verständliche Meldung bei falschem Broker-Passwort.
 * „Energie gesamt" wechselt nicht mehr zwischen zwei Zählerwerten. „Ziel Netzbezug" und „Garantierte Eco-Leistung" sind Einstellungen und landen nicht mehr in der Langzeitstatistik.
 
 ## 3.4.1
