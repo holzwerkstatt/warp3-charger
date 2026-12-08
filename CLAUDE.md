@@ -19,3 +19,4 @@ Home-Assistant-Integration für die WARP3-Wallbox (HACS). Öffentliches Repo: ni
   Kein `--no-verify`.
 - Vor jedem Merge `/code-review` anbieten und nur mit grünen Prüfungen mergen. Releases und Antworten an HACS
   nur nach Freigabe durch den Nutzer.
+- PRs füllen „Geprüft“ und „Nicht geprüft“ aus (`.github/pull_request_template.md`). `main` ist geschützt: Mergen nur mit grünen Prüfungen.
