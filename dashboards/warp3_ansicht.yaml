@@ -187,7 +187,7 @@ sections:
           - entity: sensor.warp3_charger_ladeplan_ziel_energie
             name: Ziel Energie
           - type: divider
-          - entity: button.warp3_charger_ladeplan_deaktivieren
+          - entity: button.warp3_charger_zeitlimit_deaktivieren
             name: Zeitlimit deaktivieren
           - entity: button.warp3_charger_energielimit_deaktivieren
             name: Energielimit deaktivieren

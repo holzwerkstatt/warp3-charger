@@ -13,7 +13,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import WARP3Coordinator
-from .entity import WARP3Availability, config_missing
+from .entity import WARP3Availability, reported_object
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -129,10 +129,7 @@ class WARP3Number(WARP3Availability, NumberEntity):
             await self.coordinator.async_publish_direct(self.defn.topic, {self.defn.field: raw})
             return
         if self.defn.config_topic:
-            cfg = self.coordinator.get(self.defn.topic)
-            if not isinstance(cfg, dict):
-                raise config_missing(self.defn.topic)
-            payload = dict(cfg)
+            payload = reported_object(self.coordinator, self.defn.topic)
             payload[self.defn.field] = raw
         else:
             payload = {self.defn.field: raw}
@@ -148,7 +145,8 @@ class WARP3DurationNumber(WARP3Number):
         self.defn = None
         suffix = "override" if override else "default"
         self._attr_unique_id = f"{coordinator.uid}_{suffix}_duration_hours_number"
-        self._attr_name = "Aktuelle Ladedauer" if override else "Standard-Ladedauer"
+        # in hours; the selects of the same name offer the wallbox's fixed steps
+        self._attr_name = "Aktuelle Ladedauer (Stunden)" if override else "Standard-Ladedauer (Stunden)"
         self._attr_native_min_value = 0
         self._attr_native_max_value = 12
         self._attr_native_step = 0.25
@@ -165,15 +163,14 @@ class WARP3DurationNumber(WARP3Number):
 
     async def async_set_native_value(self, value: float) -> None:
         code = hours_to_duration_code(value)
-        self.coordinator.local_settings["last_duration_code"] = code
         if self.override:
             await self.coordinator.async_publish_direct("charge_limits/override_duration", {"duration": code})
         else:
-            cfg = self.coordinator.get("charge_limits/default_limits")
-            payload = dict(cfg) if isinstance(cfg, dict) else {}
+            payload = reported_object(self.coordinator, "charge_limits/default_limits")
             payload["duration"] = code
-            payload.setdefault("energy_wh", int(self.coordinator.get_path("charge_limits/default_limits", "energy_wh", default=0) or 0))
             await self.coordinator.async_publish("charge_limits/default_limits", payload)
+        if code:
+            self.coordinator.local_settings["last_duration_code"] = code
 
 
 class WARP3EcoChargeAmountNumber(WARP3Availability, NumberEntity):
@@ -213,7 +210,6 @@ class WARP3EcoChargeAmountNumber(WARP3Availability, NumberEntity):
             return None
 
     async def async_set_native_value(self, value: float) -> None:
-        plan = self.coordinator.get("eco/charge_plan")
-        payload = dict(plan) if isinstance(plan, dict) else {"enable": True, "departure": 2, "time": 8 * 60, "amount": 4}
+        payload = reported_object(self.coordinator, "eco/charge_plan")
         payload["amount"] = int(round(value))
         await self.coordinator.async_publish_direct("eco/charge_plan_update", payload)

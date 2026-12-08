@@ -107,8 +107,8 @@ views:
                 name: Ziel Energie
               - entity: sensor.warp3_charger_ladedauer_aktuell
                 name: Ladedauer aktuell
-              - entity: button.warp3_charger_ladeplan_deaktivieren
-                name: Ladeplan deaktivieren
+              - entity: button.warp3_charger_zeitlimit_deaktivieren
+                name: Zeitlimit deaktivieren
               - entity: button.warp3_charger_energielimit_deaktivieren
                 name: Energielimit deaktivieren
 

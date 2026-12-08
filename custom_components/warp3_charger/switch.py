@@ -8,15 +8,13 @@ from typing import Any
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import WARP3Coordinator
-from .entity import WARP3Availability, config_missing
-from .const import DOMAIN, parse_charge_mode
-
-# Eco+PV first: it is what the WARP web interface uses with PV and Eco enabled
-ECO_MODES: tuple[int, ...] = (7, 6, 8, 9)
+from .entity import WARP3Availability, reported_object
+from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -78,10 +76,7 @@ class WARP3GenericSwitch(WARP3BaseSwitch):
 
     async def _set(self, value: Any) -> None:
         if self.defn.config_topic:
-            cfg = self.coordinator.get(self.defn.topic)
-            if not isinstance(cfg, dict):
-                raise config_missing(self.defn.topic)
-            payload = dict(cfg)
+            payload = reported_object(self.coordinator, self.defn.topic)
             payload[self.defn.field] = value
         else:
             payload = {self.defn.field: value}
@@ -125,7 +120,9 @@ class WARP3ChargePlanSwitch(WARP3BaseSwitch):
 
     The native Eco plan is `eco/charge_plan`:
     {"enable": bool, "departure": 0/1/2, "time": minutes since midnight, "amount": hours}.
-    It is written via MQTT topic `eco/charge_plan_update`.
+    It is written via MQTT topic `eco/charge_plan_update`. Only `enable` is changed,
+    on a copy of the plan the wallbox reported. The plan takes effect in an Eco
+    charge mode; the switch does not change the charge mode.
     """
 
     _attr_name = "Eco-Ladeplan aktiv"
@@ -141,27 +138,12 @@ class WARP3ChargePlanSwitch(WARP3BaseSwitch):
         return None if val is None else bool(val)
 
     def _plan_payload(self, enable: bool) -> dict[str, Any]:
-        plan = self.coordinator.get("eco/charge_plan")
-        payload = dict(plan) if isinstance(plan, dict) else {}
-        payload.setdefault("departure", 2)  # Daily
-        payload.setdefault("time", 8 * 60)  # 08:00
-        payload.setdefault("amount", 4)     # 4 h
+        payload = reported_object(self.coordinator, "eco/charge_plan")
         payload["enable"] = enable
         return payload
 
     async def async_turn_on(self, **kwargs) -> None:
         await self.coordinator.async_publish_direct("eco/charge_plan_update", self._plan_payload(True))
-        # The plan only has an effect in an Eco mode. Switch to one the
-        # wallbox offers, unless it is in an Eco mode already.
-        current = parse_charge_mode(self.coordinator.get_path("power_manager/charge_mode", "mode"))
-        if current in ECO_MODES:
-            return
-        supported = self.coordinator.get("charge_manager/supported_charge_modes")
-        offered = [m for m in ECO_MODES if isinstance(supported, list) and m in supported]
-        if offered:
-            await self.coordinator.async_publish("power_manager/charge_mode", {"mode": offered[0]})
-        else:
-            _LOGGER.warning("Eco charge plan enabled, but the wallbox offers no Eco charge mode")
 
     async def async_turn_off(self, **kwargs) -> None:
         await self.coordinator.async_publish_direct("eco/charge_plan_update", self._plan_payload(False))
@@ -187,10 +169,17 @@ class WARP3TimeLimitSwitch(WARP3BaseSwitch):
             return None
 
     async def async_turn_on(self, **kwargs) -> None:
+        # the last duration chosen in Home Assistant, else the wallbox's standard duration
         duration = self.coordinator.local_settings.get("last_duration_code")
         if not duration:
-            duration = self.coordinator.get_path("charge_limits/default_limits", "duration", default=8) or 8
-        await self.coordinator.async_publish_direct("charge_limits/override_duration", {"duration": int(duration)})
+            duration = reported_object(self.coordinator, "charge_limits/default_limits").get("duration")
+        try:
+            duration = int(duration)
+        except (TypeError, ValueError):
+            duration = 0
+        if duration <= 0:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="duration_not_set")
+        await self.coordinator.async_publish_direct("charge_limits/override_duration", {"duration": duration})
 
     async def async_turn_off(self, **kwargs) -> None:
         await self.coordinator.async_publish_direct("charge_limits/override_duration", {"duration": 0})

@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import WARP3Coordinator
-from .entity import WARP3Availability
+from .entity import WARP3Availability, config_missing
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -31,8 +31,10 @@ class ButtonDef:
 BUTTONS = [
     ButtonDef("start_charging", "Laden starten", "mdi:play", "evse/start_charging", None, True),
     ButtonDef("stop_charging", "Laden stoppen", "mdi:stop", "evse/stop_charging", None, True),
-    ButtonDef("reset_current_limits", "Externe Begrenzung aufheben", "mdi:current-ac", "evse/external_current", {"current": 32000}, False),
-    ButtonDef("disable_charge_plan", "Ladeplan deaktivieren", "mdi:calendar-remove", "charge_limits/override_duration", {"duration": 0}, False, True),
+    # payload: the current the installation allows (evse/slots), set in async_press
+    ButtonDef("reset_current_limits", "Externe Begrenzung aufheben", "mdi:current-ac", "evse/external_current", None, False),
+    # removes the time limit of the current charge (not the Eco charge plan)
+    ButtonDef("disable_charge_plan", "Zeitlimit deaktivieren", "mdi:timer-off", "charge_limits/override_duration", {"duration": 0}, False, True),
     ButtonDef("disable_energy_limit", "Energielimit deaktivieren", "mdi:battery-remove", "charge_limits/override_energy", {"energy_wh": 0}, False, True),
 ]
 
@@ -55,6 +57,12 @@ class WARP3Button(WARP3Availability, ButtonEntity):
         self._attr_device_info = coordinator.device_info()
 
     async def async_press(self) -> None:
+        if self.defn.key == "reset_current_limits":
+            limit = self.coordinator.reported_max_current_a()
+            if limit is None:
+                raise config_missing("evse/slots")
+            await self.coordinator.async_publish(self.defn.topic, {"current": int(round(limit * 1000))})
+            return
         if self.defn.action:
             await self.coordinator.async_publish_action(self.defn.topic, self.defn.payload)
         elif self.defn.direct:

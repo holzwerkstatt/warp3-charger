@@ -145,8 +145,11 @@ die die Wallbox meldet:
   Dokumentation nicht; im Zweifel die Wallbox neu starten.
 * **3-phasig laden** wirkt nur, wenn die Phasenumschaltung der Wallbox auf
   „externe Steuerung" steht.
-* **Eco-Ladeplan aktiv** schaltet zusätzlich in einen Eco-Lademodus, den die
-  Wallbox anbietet, falls sie nicht schon in einem ist.
+* **Eco-Ladeplan aktiv** schaltet nur den Ladeplan ein oder aus. Er wirkt in
+  einem Eco-Lademodus. Den Lademodus wählst du selbst unter „Lademodus".
+* **Geschrieben wird nur, was du änderst.** Hat die Wallbox eine Einstellung
+  (z. B. den Eco-Ladeplan) noch nicht gemeldet, meldet Home Assistant einen
+  Fehler, statt Standardwerte zu schreiben.
 * **Leistung und Energie** liefert nur eine Wallbox mit Zähler (WARP3 Pro
   oder nachgerüstet). Dann erscheinen zusätzlich Sensoren für Leistung, Strom
   und Spannung je Phase. Bei der WARP3 Smart bleiben Leistung und Energie

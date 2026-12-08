@@ -96,10 +96,14 @@ def _meter_power(c: WARP3Coordinator) -> float | None:
 
 
 def _meter_energy(c: WARP3Coordinator) -> float | None:
-    value = c.meter_value(MV_ENERGY_IMPORT)
-    if value is None:
+    # One source, chosen by what the meter measures – not by which value happens to
+    # be valid right now. Switching between import (209) and import+export (213)
+    # would make the total-increasing statistics jump.
+    if c.has_meter_value(MV_ENERGY_IMPORT):
+        value = c.meter_value(MV_ENERGY_IMPORT)
+    elif c.has_meter_value(MV_ENERGY_IMEX):
         value = c.meter_value(MV_ENERGY_IMEX)
-    if value is None:
+    else:
         value = _dict_val(c, "meter/values", "energy_abs")
     return _num(value, 1, 3)
 
@@ -252,8 +256,9 @@ SENSORS: list[WARP3SensorDef] = [
     WARP3SensorDef("phases_wanted", "Phasen-Wunsch", _phases_wanted, icon="mdi:sine-wave"),
     WARP3SensorDef("power_at_meter", "Leistung Netzanschluss", lambda c: _num(_dict_val(c, "power_manager/low_level_state", "power_at_meter"), 1, 0), SensorDeviceClass.POWER, SensorStateClass.MEASUREMENT, UnitOfPower.WATT, "mdi:transmission-tower"),
     WARP3SensorDef("power_available", "PV-Überschuss verfügbar", lambda c: _num(_dict_val(c, "power_manager/low_level_state", "power_available"), 1, 0), SensorDeviceClass.POWER, SensorStateClass.MEASUREMENT, UnitOfPower.WATT, "mdi:solar-power"),
-    WARP3SensorDef("target_power_from_grid", "Ziel Netzbezug", lambda c: _num(_dict_val(c, "power_manager/config", "target_power_from_grid"), 1, 0), SensorDeviceClass.POWER, SensorStateClass.MEASUREMENT, UnitOfPower.WATT, "mdi:transmission-tower-export"),
-    WARP3SensorDef("guaranteed_power", "Garantierte Eco-Leistung", lambda c: _num(_dict_val(c, "power_manager/config", "guaranteed_power"), 1, 0), SensorDeviceClass.POWER, SensorStateClass.MEASUREMENT, UnitOfPower.WATT, "mdi:flash-outline"),
+    # settings, not measurements: no state class, so they stay out of the long-term statistics
+    WARP3SensorDef("target_power_from_grid", "Ziel Netzbezug", lambda c: _num(_dict_val(c, "power_manager/config", "target_power_from_grid"), 1, 0), SensorDeviceClass.POWER, None, UnitOfPower.WATT, "mdi:transmission-tower-export"),
+    WARP3SensorDef("guaranteed_power", "Garantierte Eco-Leistung", lambda c: _num(_dict_val(c, "power_manager/config", "guaranteed_power"), 1, 0), SensorDeviceClass.POWER, None, UnitOfPower.WATT, "mdi:flash-outline"),
     WARP3SensorDef("phase_switching_mode", "Phasenumschalt-Modus", lambda c: _int(_dict_val(c, "power_manager/config", "phase_switching_mode")), icon="mdi:sine-wave"),
     WARP3SensorDef("meter_slot_grid_power", "Zähler-Slot Netz", lambda c: _int(_dict_val(c, "power_manager/config", "meter_slot_grid_power")), icon="mdi:counter"),
     WARP3SensorDef("cloud_filter_mode", "Wolkenfilter-Modus", lambda c: _int(_dict_val(c, "power_manager/config", "cloud_filter_mode")), icon="mdi:weather-cloudy-clock"),

@@ -39,6 +39,15 @@
     },
     "config_missing": {
       "message": "The wallbox has not sent its settings ({topic}) yet. Please try again in a moment."
+    },
+    "publish_failed": {
+      "message": "The command could not be sent to the MQTT broker."
+    },
+    "unknown_option": {
+      "message": "Unknown option: {option}"
+    },
+    "duration_not_set": {
+      "message": "No charging duration is set. Choose a charging duration first."
     }
   }
 }

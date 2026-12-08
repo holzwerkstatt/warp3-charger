@@ -152,8 +152,12 @@ les modes signalés par la borne :
   après un redémarrage ; en cas de doute, redémarrer la borne.
 * **Charge triphasée** (« 3-phasig laden ») n'agit que si la commutation de
   phases de la borne est réglée sur « commande externe ».
-* **Plan de charge Eco actif** passe en plus dans un mode Eco proposé par la
-  borne, si elle n'y est pas déjà.
+* **Plan de charge Eco actif** ne fait qu'activer ou désactiver le plan de
+  charge. Il agit dans un mode de charge Eco. Choisissez le mode sous
+  „Lademodus".
+* **Seul ce que vous modifiez est écrit.** Si la borne n'a pas encore
+  transmis un réglage (p. ex. le plan de charge Eco), Home Assistant signale
+  une erreur au lieu d'écrire des valeurs par défaut.
 * **Puissance et énergie** ne sont fournies que par une borne avec compteur
   (WARP3 Pro ou ajouté après coup). Des capteurs de puissance, courant et
   tension par phase apparaissent alors aussi. Sur la WARP3 Smart, puissance

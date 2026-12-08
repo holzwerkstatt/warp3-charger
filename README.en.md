@@ -139,8 +139,11 @@ wallbox reports:
   restart the wallbox.
 * **3-phase charging** („3-phasig laden") only works if the wallbox's phase
   switching is set to "external control".
-* **Eco charge plan active** additionally switches to an Eco charge mode
-  the wallbox offers, unless it is in one already.
+* **Eco charge plan active** only switches the charge plan on or off. It
+  takes effect in an Eco charge mode. Choose the mode under „Lademodus".
+* **Only what you change is written.** If the wallbox has not reported a
+  setting yet (e.g. the Eco charge plan), Home Assistant reports an error
+  instead of writing default values.
 * **Power and energy** are only provided by a wallbox with meter (WARP3 Pro
   or retrofitted). Then sensors for power, current and voltage per phase
   appear as well. On the WARP3 Smart, power and energy stay "unknown" and

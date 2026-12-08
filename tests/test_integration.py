@@ -112,6 +112,7 @@ async def test_writes_use_the_right_topics(hass, entry, mqtt):
         "power_manager/config": PM_CONFIG,
         "charge_limits/default_limits": {"duration": 8, "energy_wh": 0},
         "charge_limits/active_limits": {"duration": 0, "energy_wh": 0},
+        "evse/slots": [{"max_current": 16000, "active": True}],
     })
 
     async def call(domain, service, key, suffix, **data):
@@ -139,27 +140,21 @@ async def test_writes_use_the_right_topics(hass, entry, mqtt):
         f"{BASE}/evse/auto_start_charging_update", {"auto_start_charging": False}, False)
     # buttons
     assert await call("button", "press", "start_charging", "_button") == (f"{BASE}/evse/start_charging", None, False)
+    # lifting the external limit sets what the installation allows, not a fixed 32 A
     assert await call("button", "press", "reset_current_limits", "_button") == (
-        f"{BASE}/evse/external_current_update", {"current": 32000}, False)
+        f"{BASE}/evse/external_current_update", {"current": 16000}, False)
 
 
-async def test_eco_plan_switch_picks_an_offered_eco_mode(hass, entry, mqtt):
+async def test_eco_plan_switch_changes_only_enable(hass, entry, mqtt):
+    """The switch writes the reported plan with `enable` changed – and nothing else (no charge mode)."""
     client = await _setup(hass, entry, mqtt)
     switch = _entity(hass, "switch", "eco_charge_plan", "_switch")
-    plan = {"enable": False, "departure": 2, "time": 480, "amount": 4}
+    plan = {"enable": False, "departure": 1, "time": 390, "amount": 3}
 
     await _deliver(hass, client, {"eco/charge_plan": plan, "power_manager/charge_mode": {"mode": 0},
                                   "charge_manager/supported_charge_modes": [0, 1, 6, 8]})
     await hass.services.async_call("switch", "turn_on", {"entity_id": switch}, blocking=True)
-    assert client.published[-2:] == [
-        (f"{BASE}/eco/charge_plan_update", {**plan, "enable": True}, False),
-        (f"{BASE}/power_manager/charge_mode_update", {"mode": 6}, False),     # Eco, as 7 is not offered
-    ]
-
-    client.published.clear()
-    await _deliver(hass, client, {"power_manager/charge_mode": {"mode": 8}})   # already an Eco mode
-    await hass.services.async_call("switch", "turn_on", {"entity_id": switch}, blocking=True)
-    assert [topic for topic, _p, _r in client.published] == [f"{BASE}/eco/charge_plan_update"]
+    assert client.published == [(f"{BASE}/eco/charge_plan_update", {**plan, "enable": True}, False)]
 
 
 async def test_entities_are_unavailable_without_broker(hass, entry, mqtt):

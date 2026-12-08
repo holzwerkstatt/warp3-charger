@@ -25,6 +25,18 @@ def config_missing(topic: str) -> HomeAssistantError:
     )
 
 
+def reported_object(coordinator, topic: str) -> dict[str, Any]:
+    """Copy of a settings object the wallbox has sent; raises config_missing otherwise.
+
+    Writes only change the field the user touched on this copy, never fill in
+    defaults: until the wallbox has reported the object, nothing is written.
+    """
+    value = coordinator.get(topic)
+    if not isinstance(value, dict):
+        raise config_missing(topic)
+    return dict(value)
+
+
 class WARP3Availability:
     """Entities are unavailable while the MQTT broker cannot be reached.
 

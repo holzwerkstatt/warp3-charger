@@ -39,6 +39,15 @@
     },
     "config_missing": {
       "message": "Die Wallbox hat ihre Einstellungen ({topic}) noch nicht gesendet. Bitte gleich noch einmal versuchen."
+    },
+    "publish_failed": {
+      "message": "Der Befehl konnte nicht an den MQTT-Broker gesendet werden."
+    },
+    "unknown_option": {
+      "message": "Unbekannte Auswahl: {option}"
+    },
+    "duration_not_set": {
+      "message": "Keine Ladedauer eingestellt. Bitte zuerst eine Ladedauer wählen."
     }
   }
 }

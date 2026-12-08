@@ -150,8 +150,11 @@ los modos que comunica el cargador:
   reinicia el cargador.
 * **Carga trifásica** («3-phasig laden») solo actúa si la conmutación de
   fases del cargador está en «control externo».
-* **Plan de carga Eco activo** cambia además a un modo Eco que ofrezca el
-  cargador, si no está ya en uno.
+* **Plan de carga Eco activo** solo activa o desactiva el plan de carga.
+  Actúa en un modo de carga Eco. Elige el modo en „Lademodus".
+* **Solo se escribe lo que cambias.** Si el cargador aún no ha enviado un
+  ajuste (p. ej. el plan de carga Eco), Home Assistant muestra un error en
+  lugar de escribir valores predeterminados.
 * **Potencia y energía** solo las proporciona un cargador con contador
   (WARP3 Pro o instalado después). Entonces aparecen también sensores de
   potencia, corriente y tensión por fase. En el WARP3 Smart, potencia y
