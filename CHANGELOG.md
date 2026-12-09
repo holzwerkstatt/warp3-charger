@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 3.5.0
 
 Nach dem Review für HACS (hacs/default#15343): Auf die Wallbox wird nur noch geschrieben, was du änderst, auf Grundlage dessen, was die Wallbox gemeldet hat.
 
