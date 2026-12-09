@@ -52,7 +52,8 @@ class WARP3Button(WARP3Availability, ButtonEntity):
         self.coordinator = coordinator
         self.defn = defn
         self._attr_unique_id = f"{coordinator.uid}_{defn.key}_button"
-        self._attr_name = defn.name
+        # name from translations/<language>.json (entity.<platform>.<key>), German in de.json
+        self._attr_translation_key = defn.key
         self._attr_icon = defn.icon
         self._attr_device_info = coordinator.device_info()
 

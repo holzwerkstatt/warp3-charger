@@ -12,6 +12,7 @@ Nach dem Review für HACS (hacs/default#15343): Auf die Wallbox wird nur noch ge
 * Die Eco-Abfahrtszeit zeigt nur noch, was die Wallbox meldet (vorher nach einem Neustart den zuletzt gespeicherten Wert).
 * Fehlgeschlagene MQTT-Sendungen werden als Fehler gemeldet, eine unbekannte Auswahl ebenso.
 * MQTT-Client-ID mit zufälligem Zusatz je Start (zwei Instanzen am selben Broker trennen sich nicht mehr gegenseitig), sauberes Trennen beim Beenden, „Neu konfigurieren" lädt nur noch einmal neu, verständliche Meldung bei falschem Broker-Passwort.
+* Die Namen der Entitäten folgen der Sprache von Home Assistant (Deutsch, Englisch, Französisch, Spanisch, KI-übersetzt). Auf Deutsch bleiben Namen und Entitäts-IDs genau wie bisher, bestehende Installationen behalten ihre IDs in jeder Sprache. Neue Installationen in einer anderen Sprache bekommen Entitäts-IDs in dieser Sprache. Zustandstexte und Auswahl-Optionen bleiben deutsch.
 * „Energie gesamt" wechselt nicht mehr zwischen zwei Zählerwerten. „Ziel Netzbezug" und „Garantierte Eco-Leistung" sind Einstellungen und landen nicht mehr in der Langzeitstatistik.
 
 ## 3.4.1
