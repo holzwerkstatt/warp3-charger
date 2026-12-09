@@ -66,7 +66,8 @@ class WARP3GenericSwitch(WARP3BaseSwitch):
         super().__init__(coordinator)
         self.defn = defn
         self._attr_unique_id = f"{coordinator.uid}_{defn.key}_switch"
-        self._attr_name = defn.name
+        # name from translations/<language>.json (entity.<platform>.<key>), German in de.json
+        self._attr_translation_key = defn.key
         self._attr_icon = defn.icon
 
     @property
@@ -90,7 +91,7 @@ class WARP3GenericSwitch(WARP3BaseSwitch):
 
 
 class WARP3ThreePhaseSwitch(WARP3BaseSwitch):
-    _attr_name = "3-phasig laden"
+    _attr_translation_key = "three_phase"
     _attr_icon = "mdi:sine-wave"
 
     def __init__(self, coordinator: WARP3Coordinator) -> None:
@@ -125,7 +126,7 @@ class WARP3ChargePlanSwitch(WARP3BaseSwitch):
     charge mode; the switch does not change the charge mode.
     """
 
-    _attr_name = "Eco-Ladeplan aktiv"
+    _attr_translation_key = "eco_charge_plan"
     _attr_icon = "mdi:calendar-clock"
 
     def __init__(self, coordinator: WARP3Coordinator) -> None:
@@ -151,7 +152,7 @@ class WARP3ChargePlanSwitch(WARP3BaseSwitch):
 class WARP3TimeLimitSwitch(WARP3BaseSwitch):
     """Enable/disable the WARP session time limit."""
 
-    _attr_name = "Ladezeitlimit aktiv"
+    _attr_translation_key = "time_limit"
     _attr_icon = "mdi:timer-check"
 
     def __init__(self, coordinator: WARP3Coordinator) -> None:

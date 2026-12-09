@@ -323,7 +323,8 @@ class WARP3Sensor(WARP3Availability, SensorEntity):
         self.coordinator = coordinator
         self.defn = defn
         self._attr_unique_id = f"{coordinator.uid}_{defn.key}"
-        self._attr_name = defn.name
+        # name from translations/<language>.json (entity.<platform>.<key>), German in de.json
+        self._attr_translation_key = defn.key
         self._attr_device_class = defn.device_class
         self._attr_state_class = defn.state_class
         self._attr_native_unit_of_measurement = defn.unit

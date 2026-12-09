@@ -86,7 +86,8 @@ class WARP3Number(WARP3Availability, NumberEntity):
         self.coordinator = coordinator
         self.defn = defn
         self._attr_unique_id = f"{coordinator.uid}_{defn.key}_number"
-        self._attr_name = defn.name
+        # name from translations/<language>.json (entity.<platform>.<key>), German in de.json
+        self._attr_translation_key = defn.key
         self._attr_native_min_value = defn.min_value
         self._attr_native_max_value = defn.max_value
         self._attr_native_step = defn.step
@@ -146,7 +147,7 @@ class WARP3DurationNumber(WARP3Number):
         suffix = "override" if override else "default"
         self._attr_unique_id = f"{coordinator.uid}_{suffix}_duration_hours_number"
         # in hours; the selects of the same name offer the wallbox's fixed steps
-        self._attr_name = "Aktuelle Ladedauer (Stunden)" if override else "Standard-Ladedauer (Stunden)"
+        self._attr_translation_key = "override_duration_hours" if override else "default_duration_hours"
         self._attr_native_min_value = 0
         self._attr_native_max_value = 12
         self._attr_native_step = 0.25
@@ -183,7 +184,7 @@ class WARP3EcoChargeAmountNumber(WARP3Availability, NumberEntity):
 
     _attr_should_poll = False
     _attr_has_entity_name = True
-    _attr_name = "Eco-Ladeplan Ladedauer"
+    _attr_translation_key = "eco_charge_plan_amount"
     _attr_icon = "mdi:timer-star"
     _attr_native_min_value = 1
     _attr_native_max_value = 48

@@ -45,7 +45,7 @@ class WARP3DepartureTime(WARP3Availability, TimeEntity):
 
     _attr_should_poll = False
     _attr_has_entity_name = True
-    _attr_name = "Eco-Ladeplan Abfahrtszeit"
+    _attr_translation_key = "eco_charge_plan_departure_time"
     _attr_icon = "mdi:clock-end"
 
     def __init__(self, coordinator: WARP3Coordinator) -> None:

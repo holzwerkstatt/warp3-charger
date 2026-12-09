@@ -11,9 +11,9 @@ Intégration Home Assistant non officielle pour la borne de recharge
 la piloter : mode de charge, courant de charge, limites de charge, plan de
 charge Eco, démarrage et arrêt.
 
-Les noms des entités et les textes d'état sont en allemand (par exemple
-« Lademodus » = mode de charge, « Externes Strom-Limit » = limite de courant
-externe).
+Les noms des entités suivent la langue de Home Assistant (anglais, allemand,
+français, espagnol). Les textes d'état et les options de sélection sont en
+allemand (par exemple « Schnell » = rapide, « Täglich » = quotidien).
 
 ## ⚠️ Utilisation à vos risques et périls
 
@@ -179,8 +179,11 @@ Le dossier [`dashboards`](dashboards) contient deux exemples Lovelace :
   existant
 
 Les deux utilisent les identifiants d'entité créés avec le nom d'appareil
-« WARP3 Charger » (`sensor.warp3_charger_…`). Avec un autre nom, adapter le
-préfixe par rechercher-remplacer.
+« WARP3 Charger » (`sensor.warp3_charger_…`), à savoir les identifiants
+allemands. Avec un autre nom, adapter le préfixe par rechercher-remplacer. Si
+Home Assistant était réglé sur une autre langue lors de la configuration, les
+nouvelles entités portent des noms dans cette langue. Adapter alors les
+identifiants dans le tableau de bord.
 
 ## Dépannage
 
@@ -204,8 +207,8 @@ logger:
 
 ## Limitations connues
 
-* Les noms des entités et les textes d'état sont en allemand et ne sont pas
-  traduisibles.
+* Les noms des entités suivent la langue de Home Assistant. Les textes
+  d'état et les options de sélection sont en allemand.
 * L'intégration ne détecte pas si la borne elle-même est encore connectée
   au broker. Si la borne tombe en panne, les dernières valeurs restent
   affichées.

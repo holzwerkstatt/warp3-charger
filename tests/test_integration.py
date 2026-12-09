@@ -272,6 +272,7 @@ async def test_dashboards_only_use_existing_entities(hass, entry, mqtt):
     import pathlib
     import re
 
+    hass.config.language = "de"             # the dashboards use the German entity ids
     await _setup(hass, entry, mqtt)
     known = {e.entity_id for e in er.async_get(hass).entities.values()}
     pattern = re.compile(r"\b(?:sensor|binary_sensor|switch|select|number|button|time)\.warp3_charger_[a-z0-9_]+")

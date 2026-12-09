@@ -9,7 +9,8 @@ Lademodus, Ladestrom, Ladelimits, Eco-Ladeplan, Start und Stopp.
 *English: unofficial Home Assistant integration for the Tinkerforge WARP3
 Charger wallbox, using the wallbox's MQTT interface (read and control). Not
 affiliated with Tinkerforge. Use at your own risk, no warranty, no support.
-Entity names are in German.*
+Entity names follow the Home Assistant language (English, German, French,
+Spanish), state texts are in German.*
 
 Die englische, französische und spanische Fassung sind KI-generierte
 Übersetzungen dieser Dokumentation.
@@ -167,8 +168,10 @@ Im Ordner [`dashboards`](dashboards) liegen zwei Beispiele für Lovelace:
   Dashboard
 
 Beide verwenden die Entitäts-IDs, die mit dem Gerätenamen „WARP3 Charger"
-entstehen (`sensor.warp3_charger_…`). Bei einem anderen Namen den Präfix per
-Suchen und Ersetzen anpassen.
+entstehen (`sensor.warp3_charger_…`), und zwar die deutschen. Bei einem anderen
+Namen den Präfix per Suchen und Ersetzen anpassen. Ist Home Assistant beim
+Einrichten auf eine andere Sprache gestellt, heißen neue Entitäten in dieser
+Sprache, dann die IDs im Dashboard entsprechend anpassen.
 
 ## Fehlersuche
 
@@ -192,7 +195,9 @@ logger:
 
 ## Bekannte Einschränkungen
 
-* Namen und Zustandstexte der Entitäten sind deutsch und nicht übersetzbar.
+* Die Namen der Entitäten folgen der Sprache von Home Assistant (Deutsch,
+  Englisch, Französisch, Spanisch). Zustandstexte und Auswahl-Optionen sind
+  deutsch.
 * Die Integration erkennt nicht, ob die Wallbox selbst noch am Broker hängt.
   Fällt die Wallbox aus, bleiben die letzten Werte stehen.
 * Zwei Zähler, die sich jede Sekunde ändern („Laufzeit", „Zeit seit
