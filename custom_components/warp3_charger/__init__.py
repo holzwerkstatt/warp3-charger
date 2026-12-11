@@ -10,8 +10,8 @@ from typing import Any
 import paho.mqtt.client as mqtt
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
+from homeassistant.core import Event, HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -54,6 +54,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         raise ConfigEntryNotReady from err
 
     hass.data[DOMAIN][entry.entry_id] = coordinator
+
+    # Home Assistant does not unload entries when it stops. Without this, paho's
+    # thread keeps delivering messages and hands them to an event loop that is
+    # already closed ("Event loop is closed" on every restart).
+    async def _stop(_event: Event) -> None:
+        await coordinator.async_shutdown()
+
+    entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _stop))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
@@ -105,18 +113,25 @@ class WARP3Coordinator:
         """True while the MQTT connection is up."""
         return self._connected
 
-    def device_info(self) -> DeviceInfo:
-        """Device description shared by all entities."""
+    def _model(self) -> str:
+        """Model the wallbox reports, the generic name until it has."""
         info = self.data.get("info/name")
         model = info.get("display_type") if isinstance(info, dict) else None
+        return model or "WARP3 Charger"
+
+    def _firmware(self) -> str | None:
+        """Firmware the wallbox reports, None until it has."""
         version = self.data.get("info/version")
-        firmware = version.get("firmware") if isinstance(version, dict) else None
+        return version.get("firmware") if isinstance(version, dict) else None
+
+    def device_info(self) -> DeviceInfo:
+        """Device description shared by all entities."""
         return DeviceInfo(
             identifiers={(DOMAIN, self.uid)},
             name=self.name,
             manufacturer="Tinkerforge",
-            model=model or "WARP3 Charger",
-            sw_version=firmware,
+            model=self._model(),
+            sw_version=self._firmware(),
             serial_number=self.uid,
         )
 
@@ -165,15 +180,26 @@ class WARP3Coordinator:
 
     def _update_device(self) -> None:
         """Keep model and firmware in the device registry up to date."""
+        # Looked up through the config entry: async_get_device(identifiers=...) is
+        # deprecated (identifiers are no longer unique across config entries), and
+        # DeviceInfo is read through plain values, not as a dict, because it turns
+        # into a dataclass in newer Home Assistant versions.
         registry = dr.async_get(self.hass)
-        device = registry.async_get_device(identifiers={(DOMAIN, self.uid)})
+        device = next(
+            (
+                device
+                for device in dr.async_entries_for_config_entry(registry, self.entry.entry_id)
+                if (DOMAIN, self.uid) in device.identifiers
+            ),
+            None,
+        )
         if device is None:
             return
-        info = self.device_info()
+        wanted = {"model": self._model(), "sw_version": self._firmware()}
         changes = {
-            key: info[key]
-            for key in ("model", "sw_version")
-            if info.get(key) is not None and getattr(device, key) != info[key]
+            key: value
+            for key, value in wanted.items()
+            if value is not None and getattr(device, key) != value
         }
         if changes:
             registry.async_update_device(device.id, **changes)

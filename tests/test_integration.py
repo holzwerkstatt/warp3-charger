@@ -337,17 +337,37 @@ async def test_charging_includes_state_d(hass, entry, mqtt):
     assert _state(hass, "binary_sensor", "charging").state == "on"
 
 
-async def test_device_gets_model_and_firmware_later(hass, entry, mqtt):
+def _device(hass, entry):
     from homeassistant.helpers import device_registry as dr
 
+    (device,) = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+    assert (DOMAIN, UID) in device.identifiers
+    return device
+
+
+async def test_device_gets_model_and_firmware_later(hass, entry, mqtt, caplog):
     client = await _setup(hass, entry, mqtt)
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, UID)})
-    assert device.sw_version is None
+    assert _device(hass, entry).sw_version is None
 
     await _deliver(hass, client, {"info/name": {"display_type": "WARP3 Charger Pro"},
                                   "info/version": {"firmware": "2.9.0+69831bfb"}})
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, UID)})
+    device = _device(hass, entry)
     assert device.model == "WARP3 Charger Pro" and device.sw_version == "2.9.0+69831bfb"
+    # no deprecated device registry or DeviceInfo access on the way
+    assert "Detected that custom integration 'warp3_charger'" not in caplog.text
+
+
+async def test_stopping_home_assistant_stops_the_client(hass, entry, mqtt):
+    """Home Assistant does not unload entries on stop; the client must stop anyway.
+
+    Otherwise paho keeps handing messages to a closed event loop.
+    """
+    from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+
+    client = await _setup(hass, entry, mqtt)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done()
+    assert client.disconnected and not client.loop_running
 
 
 async def test_reconfigure_changes_the_broker(hass, entry, mqtt):
