@@ -53,15 +53,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _LOGGER.error("Setup failed: %s", err)
         raise ConfigEntryNotReady from err
 
-    hass.data[DOMAIN][entry.entry_id] = coordinator
-
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-
-    entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
-
-    # Home Assistant does not unload config entries when it stops. Without this the
-    # paho thread outlives the event loop and every message ends in "Event loop is
-    # closed" (issue #12).
+    # Home Assistant does not unload config entries when it stops (it only cancels
+    # setup retries). Without this the paho thread outlives the event loop and every
+    # message ends in "Event loop is closed" (issue #12). Registered right after the
+    # client is up, so a stop during the platform setup is covered as well.
     # A once-listener that has fired must not be removed again: Home Assistant
     # logs "Unable to remove unknown job listener" for that.
     remove_stop_listener: Any = None
@@ -78,6 +73,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     remove_stop_listener = hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _async_stop)
     entry.async_on_unload(_async_remove_stop_listener)
+
+    hass.data[DOMAIN][entry.entry_id] = coordinator
+
+    try:
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    except Exception:
+        # the client is already connected: do not leave it running behind a failed entry
+        hass.data[DOMAIN].pop(entry.entry_id, None)
+        await coordinator.async_shutdown()
+        raise
+
+    entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
 
     return True
 
