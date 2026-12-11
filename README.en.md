@@ -9,8 +9,9 @@ Unofficial Home Assistant integration for the **Tinkerforge WARP3 Charger**
 wallbox. It reads the wallbox's state via MQTT and can control it: charge
 mode, charging current, charge limits, Eco charge plan, start and stop.
 
-Entity names and state texts are in German (for example „Lademodus" =
-charge mode, „Externes Strom-Limit" = external current limit).
+Entity names follow the Home Assistant language (English, German, French,
+Spanish). State texts and select options are in German (for example
+„Schnell" = fast, „Täglich" = daily).
 
 ## ⚠️ Use at your own risk
 
@@ -139,8 +140,11 @@ wallbox reports:
   restart the wallbox.
 * **3-phase charging** („3-phasig laden") only works if the wallbox's phase
   switching is set to "external control".
-* **Eco charge plan active** additionally switches to an Eco charge mode
-  the wallbox offers, unless it is in one already.
+* **Eco charge plan active** only switches the charge plan on or off. It
+  takes effect in an Eco charge mode. Choose the mode under „Lademodus".
+* **Only what you change is written.** If the wallbox has not reported a
+  setting yet (e.g. the Eco charge plan), Home Assistant reports an error
+  instead of writing default values.
 * **Power and energy** are only provided by a wallbox with meter (WARP3 Pro
   or retrofitted). Then sensors for power, current and voltage per phase
   appear as well. On the WARP3 Smart, power and energy stay "unknown" and
@@ -159,8 +163,10 @@ The folder [`dashboards`](dashboards) contains two Lovelace examples:
 * `warp3_ansicht.yaml`: a single view to add to an existing dashboard
 
 Both use the entity IDs created with the device name "WARP3 Charger"
-(`sensor.warp3_charger_…`). With a different name, adjust the prefix by
-search and replace.
+(`sensor.warp3_charger_…`), namely the German ones. With a different name,
+adjust the prefix by search and replace. If Home Assistant was set to another
+language during setup, new entities are named in that language. Then adjust
+the IDs in the dashboard.
 
 ## Troubleshooting
 
@@ -184,7 +190,8 @@ logger:
 
 ## Known limitations
 
-* Entity names and state texts are German and not translatable.
+* Entity names follow the Home Assistant language. State texts and select
+  options are German.
 * The integration does not detect whether the wallbox itself is still
   connected to the broker. If the wallbox fails, the last values remain.
 * Two counters that change every second („Laufzeit" uptime, „Zeit seit

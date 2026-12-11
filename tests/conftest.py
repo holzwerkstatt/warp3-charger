@@ -24,8 +24,10 @@ class FakeClient:
 
     instances: list["FakeClient"] = []
     connect_ok = True
+    publish_rc = 0                 # paho's MQTT_ERR_SUCCESS; anything else: publish failed
 
     def __init__(self, *args, **kwargs):
+        self.client_id = kwargs.get("client_id")
         self.published: list[tuple[str, object, bool]] = []
         self.subscriptions: list[str] = []
         self.loop_running = False
@@ -56,7 +58,9 @@ class FakeClient:
         return 0, 1
 
     def publish(self, topic, payload, qos=0, retain=False):
-        self.published.append((topic, json.loads(payload), retain))
+        if FakeClient.publish_rc == 0:
+            self.published.append((topic, json.loads(payload), retain))
+        return SimpleNamespace(rc=FakeClient.publish_rc)
 
     # helpers for the tests
     def deliver(self, rel_topic: str, value) -> None:
@@ -71,6 +75,7 @@ class FakeClient:
 def mqtt():
     FakeClient.instances = []
     FakeClient.connect_ok = True
+    FakeClient.publish_rc = 0
     with patch("custom_components.warp3_charger.mqtt.Client", FakeClient):
         yield FakeClient
 

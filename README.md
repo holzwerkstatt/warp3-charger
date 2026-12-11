@@ -9,7 +9,8 @@ Lademodus, Ladestrom, Ladelimits, Eco-Ladeplan, Start und Stopp.
 *English: unofficial Home Assistant integration for the Tinkerforge WARP3
 Charger wallbox, using the wallbox's MQTT interface (read and control). Not
 affiliated with Tinkerforge. Use at your own risk, no warranty, no support.
-Entity names are in German.*
+Entity names follow the Home Assistant language (English, German, French,
+Spanish), state texts are in German.*
 
 Die englische, französische und spanische Fassung sind KI-generierte
 Übersetzungen dieser Dokumentation.
@@ -145,8 +146,11 @@ die die Wallbox meldet:
   Dokumentation nicht; im Zweifel die Wallbox neu starten.
 * **3-phasig laden** wirkt nur, wenn die Phasenumschaltung der Wallbox auf
   „externe Steuerung" steht.
-* **Eco-Ladeplan aktiv** schaltet zusätzlich in einen Eco-Lademodus, den die
-  Wallbox anbietet, falls sie nicht schon in einem ist.
+* **Eco-Ladeplan aktiv** schaltet nur den Ladeplan ein oder aus. Er wirkt in
+  einem Eco-Lademodus. Den Lademodus wählst du selbst unter „Lademodus".
+* **Geschrieben wird nur, was du änderst.** Hat die Wallbox eine Einstellung
+  (z. B. den Eco-Ladeplan) noch nicht gemeldet, meldet Home Assistant einen
+  Fehler, statt Standardwerte zu schreiben.
 * **Leistung und Energie** liefert nur eine Wallbox mit Zähler (WARP3 Pro
   oder nachgerüstet). Dann erscheinen zusätzlich Sensoren für Leistung, Strom
   und Spannung je Phase. Bei der WARP3 Smart bleiben Leistung und Energie
@@ -164,8 +168,10 @@ Im Ordner [`dashboards`](dashboards) liegen zwei Beispiele für Lovelace:
   Dashboard
 
 Beide verwenden die Entitäts-IDs, die mit dem Gerätenamen „WARP3 Charger"
-entstehen (`sensor.warp3_charger_…`). Bei einem anderen Namen den Präfix per
-Suchen und Ersetzen anpassen.
+entstehen (`sensor.warp3_charger_…`), und zwar die deutschen. Bei einem anderen
+Namen den Präfix per Suchen und Ersetzen anpassen. Ist Home Assistant beim
+Einrichten auf eine andere Sprache gestellt, heißen neue Entitäten in dieser
+Sprache, dann die IDs im Dashboard entsprechend anpassen.
 
 ## Fehlersuche
 
@@ -189,7 +195,9 @@ logger:
 
 ## Bekannte Einschränkungen
 
-* Namen und Zustandstexte der Entitäten sind deutsch und nicht übersetzbar.
+* Die Namen der Entitäten folgen der Sprache von Home Assistant (Deutsch,
+  Englisch, Französisch, Spanisch). Zustandstexte und Auswahl-Optionen sind
+  deutsch.
 * Die Integration erkennt nicht, ob die Wallbox selbst noch am Broker hängt.
   Fällt die Wallbox aus, bleiben die letzten Werte stehen.
 * Zwei Zähler, die sich jede Sekunde ändern („Laufzeit", „Zeit seit

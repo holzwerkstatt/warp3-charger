@@ -39,6 +39,376 @@
     },
     "config_missing": {
       "message": "Die Wallbox hat ihre Einstellungen ({topic}) noch nicht gesendet. Bitte gleich noch einmal versuchen."
+    },
+    "publish_failed": {
+      "message": "Der Befehl konnte nicht an den MQTT-Broker gesendet werden."
+    },
+    "unknown_option": {
+      "message": "Unbekannte Auswahl: {option}"
+    },
+    "duration_not_set": {
+      "message": "Keine Ladedauer eingestellt. Bitte zuerst eine Ladedauer wählen."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "evse_state": {
+        "name": "IEC-Status"
+      },
+      "charger_state": {
+        "name": "Laderegler-Status"
+      },
+      "contactor_state": {
+        "name": "Schütz-Status"
+      },
+      "contactor_error": {
+        "name": "Schütz-Fehlercode"
+      },
+      "error_state": {
+        "name": "Fehlerstatus"
+      },
+      "lock_state": {
+        "name": "Kabelverriegelung"
+      },
+      "charge_mode": {
+        "name": "Lademodus"
+      },
+      "default_mode": {
+        "name": "Standard-Lademodus"
+      },
+      "eco_plan_enabled": {
+        "name": "Eco-Ladeplan Status"
+      },
+      "eco_plan_departure": {
+        "name": "Eco-Ladeplan Abfahrt"
+      },
+      "eco_plan_time": {
+        "name": "Eco-Ladeplan Abfahrtszeit"
+      },
+      "eco_plan_amount": {
+        "name": "Eco-Ladeplan Ladedauer"
+      },
+      "eco_last_save": {
+        "name": "Eco-Ladeplan gespeichert"
+      },
+      "power": {
+        "name": "Leistung"
+      },
+      "energy_total": {
+        "name": "Energie gesamt"
+      },
+      "allowed_current": {
+        "name": "Erlaubter Ladestrom"
+      },
+      "external_current": {
+        "name": "Externes Strom-Limit"
+      },
+      "global_current": {
+        "name": "Globales Strom-Limit"
+      },
+      "management_current": {
+        "name": "Lastmanagement-Strom"
+      },
+      "user_current": {
+        "name": "Benutzer-Strom"
+      },
+      "phases_active": {
+        "name": "Aktive Phasen"
+      },
+      "phases_wanted": {
+        "name": "Phasen-Wunsch"
+      },
+      "power_at_meter": {
+        "name": "Leistung Netzanschluss"
+      },
+      "power_available": {
+        "name": "PV-Überschuss verfügbar"
+      },
+      "target_power_from_grid": {
+        "name": "Ziel Netzbezug"
+      },
+      "guaranteed_power": {
+        "name": "Garantierte Eco-Leistung"
+      },
+      "phase_switching_mode": {
+        "name": "Phasenumschalt-Modus"
+      },
+      "meter_slot_grid_power": {
+        "name": "Zähler-Slot Netz"
+      },
+      "cloud_filter_mode": {
+        "name": "Wolkenfilter-Modus"
+      },
+      "charge_limit_start_energy": {
+        "name": "Ladeplan Start Energie"
+      },
+      "charge_limit_target_energy": {
+        "name": "Ladeplan Ziel Energie"
+      },
+      "charge_limit_start_time": {
+        "name": "Ladeplan Startzeit ms"
+      },
+      "charge_limit_target_time": {
+        "name": "Ladeplan Zielzeit ms"
+      },
+      "default_limit_duration": {
+        "name": "Standard-Ladedauer-Code"
+      },
+      "default_limit_energy": {
+        "name": "Standard-Energielimit"
+      },
+      "override_duration": {
+        "name": "Aktuelle Ladedauer-Code"
+      },
+      "override_energy": {
+        "name": "Aktuelles Energielimit"
+      },
+      "tracked_charges": {
+        "name": "Ladevorgänge"
+      },
+      "current_charge_user": {
+        "name": "Aktueller Ladevorgang Benutzer"
+      },
+      "current_charge_meter_start": {
+        "name": "Aktueller Ladevorgang Startzähler"
+      },
+      "current_charge_authorization_type": {
+        "name": "Autorisierungstyp"
+      },
+      "last_charge_energy": {
+        "name": "Letzter Ladevorgang Energie"
+      },
+      "last_charge_duration": {
+        "name": "Letzter Ladevorgang Dauer"
+      },
+      "led_state": {
+        "name": "LED-Status"
+      },
+      "cp_pwm": {
+        "name": "CP PWM"
+      },
+      "cp_voltage": {
+        "name": "CP-Spannung"
+      },
+      "pp_voltage": {
+        "name": "PP-Spannung"
+      },
+      "cp_max_voltage": {
+        "name": "CP Max-Spannung"
+      },
+      "cp_resistance": {
+        "name": "CP-Widerstand"
+      },
+      "pp_resistance": {
+        "name": "PP-Widerstand"
+      },
+      "charging_time": {
+        "name": "Ladedauer aktuell"
+      },
+      "time_since_state_change": {
+        "name": "Zeit seit Statuswechsel"
+      },
+      "uptime": {
+        "name": "Laufzeit"
+      },
+      "firmware": {
+        "name": "Firmware"
+      },
+      "features": {
+        "name": "Features"
+      },
+      "power_l1": {
+        "name": "Leistung L1"
+      },
+      "power_l2": {
+        "name": "Leistung L2"
+      },
+      "power_l3": {
+        "name": "Leistung L3"
+      },
+      "current_l1": {
+        "name": "Strom L1"
+      },
+      "current_l2": {
+        "name": "Strom L2"
+      },
+      "current_l3": {
+        "name": "Strom L3"
+      },
+      "voltage_l1": {
+        "name": "Spannung L1"
+      },
+      "voltage_l2": {
+        "name": "Spannung L2"
+      },
+      "voltage_l3": {
+        "name": "Spannung L3"
+      }
+    },
+    "binary_sensor": {
+      "vehicle_connected": {
+        "name": "Fahrzeug verbunden"
+      },
+      "charging": {
+        "name": "Lädt"
+      },
+      "error": {
+        "name": "Fehler"
+      },
+      "external_enabled": {
+        "name": "Externe Freigabe aktiv"
+      },
+      "auto_start": {
+        "name": "Autostart aktiv"
+      },
+      "clear_on_disconnect": {
+        "name": "Externes Limit löschen bei Abstecken"
+      },
+      "management_enabled": {
+        "name": "Lastmanagement aktiv"
+      },
+      "user_enabled": {
+        "name": "Benutzerfreigabe aktiv"
+      },
+      "three_phase_active": {
+        "name": "3-phasig aktiv"
+      },
+      "three_phase_wanted": {
+        "name": "3-phasig gewünscht"
+      },
+      "power_manager_enabled": {
+        "name": "Power Manager aktiv"
+      },
+      "excess_charging_enabled": {
+        "name": "PV-Überschuss aktiv"
+      },
+      "eco_enabled": {
+        "name": "Eco-Modus aktiv"
+      },
+      "eco_charge_plan_enabled": {
+        "name": "Eco-Ladeplan aktiv"
+      },
+      "charge_limit_active": {
+        "name": "Ladeplan aktiv"
+      },
+      "front_button_pressed": {
+        "name": "Fronttaster gedrückt"
+      },
+      "contactor_0": {
+        "name": "Schütz L1+N"
+      },
+      "contactor_1": {
+        "name": "Schütz L2+L3"
+      },
+      "dc_fault": {
+        "name": "DC-Fehler"
+      },
+      "shutdown_input": {
+        "name": "Abschalteingang"
+      },
+      "cp_disconnect": {
+        "name": "CP-Trennung"
+      }
+    },
+    "number": {
+      "external_current": {
+        "name": "Externes Strom-Limit"
+      },
+      "global_current": {
+        "name": "Globales Strom-Limit"
+      },
+      "target_power_from_grid": {
+        "name": "Ziel Netzbezug"
+      },
+      "guaranteed_power": {
+        "name": "Garantierte Eco-Leistung"
+      },
+      "default_energy_limit": {
+        "name": "Standard-Energielimit"
+      },
+      "override_energy_limit": {
+        "name": "Aktuelles Energielimit"
+      },
+      "default_duration_hours": {
+        "name": "Standard-Ladedauer (Stunden)"
+      },
+      "override_duration_hours": {
+        "name": "Aktuelle Ladedauer (Stunden)"
+      },
+      "eco_charge_plan_amount": {
+        "name": "Eco-Ladeplan Ladedauer"
+      }
+    },
+    "select": {
+      "charge_mode": {
+        "name": "Lademodus"
+      },
+      "default_mode": {
+        "name": "Standard-Lademodus"
+      },
+      "default_duration": {
+        "name": "Standard-Ladedauer"
+      },
+      "override_duration": {
+        "name": "Aktuelle Ladedauer"
+      },
+      "eco_departure": {
+        "name": "Eco-Ladeplan Abfahrt"
+      }
+    },
+    "switch": {
+      "external_enabled": {
+        "name": "Externe Freigabe"
+      },
+      "auto_start_charging": {
+        "name": "Autostart Laden"
+      },
+      "external_clear_on_disconnect": {
+        "name": "Externes Limit bei Abstecken löschen"
+      },
+      "management_enabled": {
+        "name": "Lastmanagement-Freigabe"
+      },
+      "user_enabled": {
+        "name": "Benutzerfreigabe"
+      },
+      "excess_charging_enabled": {
+        "name": "PV-Überschuss-Laden aktiv"
+      },
+      "eco_enabled": {
+        "name": "Eco-Modus aktiv"
+      },
+      "three_phase": {
+        "name": "3-phasig laden"
+      },
+      "eco_charge_plan": {
+        "name": "Eco-Ladeplan aktiv"
+      },
+      "time_limit": {
+        "name": "Ladezeitlimit aktiv"
+      }
+    },
+    "button": {
+      "start_charging": {
+        "name": "Laden starten"
+      },
+      "stop_charging": {
+        "name": "Laden stoppen"
+      },
+      "reset_current_limits": {
+        "name": "Externe Begrenzung aufheben"
+      },
+      "disable_charge_plan": {
+        "name": "Zeitlimit deaktivieren"
+      },
+      "disable_energy_limit": {
+        "name": "Energielimit deaktivieren"
+      }
+    },
+    "time": {
+      "eco_charge_plan_departure_time": {
+        "name": "Eco-Ladeplan Abfahrtszeit"
+      }
     }
   }
 }

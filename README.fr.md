@@ -11,9 +11,9 @@ Intégration Home Assistant non officielle pour la borne de recharge
 la piloter : mode de charge, courant de charge, limites de charge, plan de
 charge Eco, démarrage et arrêt.
 
-Les noms des entités et les textes d'état sont en allemand (par exemple
-« Lademodus » = mode de charge, « Externes Strom-Limit » = limite de courant
-externe).
+Les noms des entités suivent la langue de Home Assistant (anglais, allemand,
+français, espagnol). Les textes d'état et les options de sélection sont en
+allemand (par exemple « Schnell » = rapide, « Täglich » = quotidien).
 
 ## ⚠️ Utilisation à vos risques et périls
 
@@ -152,8 +152,12 @@ les modes signalés par la borne :
   après un redémarrage ; en cas de doute, redémarrer la borne.
 * **Charge triphasée** (« 3-phasig laden ») n'agit que si la commutation de
   phases de la borne est réglée sur « commande externe ».
-* **Plan de charge Eco actif** passe en plus dans un mode Eco proposé par la
-  borne, si elle n'y est pas déjà.
+* **Plan de charge Eco actif** ne fait qu'activer ou désactiver le plan de
+  charge. Il agit dans un mode de charge Eco. Choisissez le mode sous
+  „Lademodus".
+* **Seul ce que vous modifiez est écrit.** Si la borne n'a pas encore
+  transmis un réglage (p. ex. le plan de charge Eco), Home Assistant signale
+  une erreur au lieu d'écrire des valeurs par défaut.
 * **Puissance et énergie** ne sont fournies que par une borne avec compteur
   (WARP3 Pro ou ajouté après coup). Des capteurs de puissance, courant et
   tension par phase apparaissent alors aussi. Sur la WARP3 Smart, puissance
@@ -175,8 +179,11 @@ Le dossier [`dashboards`](dashboards) contient deux exemples Lovelace :
   existant
 
 Les deux utilisent les identifiants d'entité créés avec le nom d'appareil
-« WARP3 Charger » (`sensor.warp3_charger_…`). Avec un autre nom, adapter le
-préfixe par rechercher-remplacer.
+« WARP3 Charger » (`sensor.warp3_charger_…`), à savoir les identifiants
+allemands. Avec un autre nom, adapter le préfixe par rechercher-remplacer. Si
+Home Assistant était réglé sur une autre langue lors de la configuration, les
+nouvelles entités portent des noms dans cette langue. Adapter alors les
+identifiants dans le tableau de bord.
 
 ## Dépannage
 
@@ -200,8 +207,8 @@ logger:
 
 ## Limitations connues
 
-* Les noms des entités et les textes d'état sont en allemand et ne sont pas
-  traduisibles.
+* Les noms des entités suivent la langue de Home Assistant. Les textes
+  d'état et les options de sélection sont en allemand.
 * L'intégration ne détecte pas si la borne elle-même est encore connectée
   au broker. Si la borne tombe en panne, les dernières valeurs restent
   affichées.

@@ -1,0 +1,363 @@
+{
+  "entity": {
+    "sensor": {
+      "evse_state": {
+        "name": "Estado IEC"
+      },
+      "charger_state": {
+        "name": "Estado del controlador de carga"
+      },
+      "contactor_state": {
+        "name": "Estado del contactor"
+      },
+      "contactor_error": {
+        "name": "Código de error del contactor"
+      },
+      "error_state": {
+        "name": "Estado de error"
+      },
+      "lock_state": {
+        "name": "Bloqueo del cable"
+      },
+      "charge_mode": {
+        "name": "Modo de carga"
+      },
+      "default_mode": {
+        "name": "Modo de carga predeterminado"
+      },
+      "eco_plan_enabled": {
+        "name": "Estado del plan de carga Eco"
+      },
+      "eco_plan_departure": {
+        "name": "Salida del plan de carga Eco"
+      },
+      "eco_plan_time": {
+        "name": "Hora de salida del plan de carga Eco"
+      },
+      "eco_plan_amount": {
+        "name": "Duración del plan de carga Eco"
+      },
+      "eco_last_save": {
+        "name": "Plan de carga Eco guardado"
+      },
+      "power": {
+        "name": "Potencia"
+      },
+      "energy_total": {
+        "name": "Energía total"
+      },
+      "allowed_current": {
+        "name": "Corriente de carga permitida"
+      },
+      "external_current": {
+        "name": "Límite de corriente externo"
+      },
+      "global_current": {
+        "name": "Límite de corriente global"
+      },
+      "management_current": {
+        "name": "Corriente de gestión de carga"
+      },
+      "user_current": {
+        "name": "Corriente de usuario"
+      },
+      "phases_active": {
+        "name": "Fases activas"
+      },
+      "phases_wanted": {
+        "name": "Fases solicitadas"
+      },
+      "power_at_meter": {
+        "name": "Potencia en la conexión a red"
+      },
+      "power_available": {
+        "name": "Excedente FV disponible"
+      },
+      "target_power_from_grid": {
+        "name": "Potencia objetivo de red"
+      },
+      "guaranteed_power": {
+        "name": "Potencia Eco garantizada"
+      },
+      "phase_switching_mode": {
+        "name": "Modo de conmutación de fases"
+      },
+      "meter_slot_grid_power": {
+        "name": "Ranura del contador de red"
+      },
+      "cloud_filter_mode": {
+        "name": "Modo filtro de nubes"
+      },
+      "charge_limit_start_energy": {
+        "name": "Energía al inicio del límite de carga"
+      },
+      "charge_limit_target_energy": {
+        "name": "Energía objetivo del límite de carga"
+      },
+      "charge_limit_start_time": {
+        "name": "Inicio del límite de carga ms"
+      },
+      "charge_limit_target_time": {
+        "name": "Fin del límite de carga ms"
+      },
+      "default_limit_duration": {
+        "name": "Código de duración de carga predeterminada"
+      },
+      "default_limit_energy": {
+        "name": "Límite de energía predeterminado"
+      },
+      "override_duration": {
+        "name": "Código de duración de carga actual"
+      },
+      "override_energy": {
+        "name": "Límite de energía actual"
+      },
+      "tracked_charges": {
+        "name": "Sesiones de carga"
+      },
+      "current_charge_user": {
+        "name": "Usuario de la sesión actual"
+      },
+      "current_charge_meter_start": {
+        "name": "Contador al inicio de la sesión actual"
+      },
+      "current_charge_authorization_type": {
+        "name": "Tipo de autorización"
+      },
+      "last_charge_energy": {
+        "name": "Energía de la última sesión"
+      },
+      "last_charge_duration": {
+        "name": "Duración de la última sesión"
+      },
+      "led_state": {
+        "name": "Estado del LED"
+      },
+      "cp_pwm": {
+        "name": "CP PWM"
+      },
+      "cp_voltage": {
+        "name": "Tensión CP"
+      },
+      "pp_voltage": {
+        "name": "Tensión PP"
+      },
+      "cp_max_voltage": {
+        "name": "Tensión CP máx."
+      },
+      "cp_resistance": {
+        "name": "Resistencia CP"
+      },
+      "pp_resistance": {
+        "name": "Resistencia PP"
+      },
+      "charging_time": {
+        "name": "Tiempo de carga actual"
+      },
+      "time_since_state_change": {
+        "name": "Tiempo desde el cambio de estado"
+      },
+      "uptime": {
+        "name": "Tiempo de funcionamiento"
+      },
+      "firmware": {
+        "name": "Firmware"
+      },
+      "features": {
+        "name": "Funciones"
+      },
+      "power_l1": {
+        "name": "Potencia L1"
+      },
+      "power_l2": {
+        "name": "Potencia L2"
+      },
+      "power_l3": {
+        "name": "Potencia L3"
+      },
+      "current_l1": {
+        "name": "Corriente L1"
+      },
+      "current_l2": {
+        "name": "Corriente L2"
+      },
+      "current_l3": {
+        "name": "Corriente L3"
+      },
+      "voltage_l1": {
+        "name": "Tensión L1"
+      },
+      "voltage_l2": {
+        "name": "Tensión L2"
+      },
+      "voltage_l3": {
+        "name": "Tensión L3"
+      }
+    },
+    "binary_sensor": {
+      "vehicle_connected": {
+        "name": "Vehículo conectado"
+      },
+      "charging": {
+        "name": "Cargando"
+      },
+      "error": {
+        "name": "Error"
+      },
+      "external_enabled": {
+        "name": "Habilitación externa activa"
+      },
+      "auto_start": {
+        "name": "Inicio automático activo"
+      },
+      "clear_on_disconnect": {
+        "name": "Borrar límite externo al desconectar"
+      },
+      "management_enabled": {
+        "name": "Gestión de carga activa"
+      },
+      "user_enabled": {
+        "name": "Habilitación de usuario activa"
+      },
+      "three_phase_active": {
+        "name": "Trifásico activo"
+      },
+      "three_phase_wanted": {
+        "name": "Trifásico solicitado"
+      },
+      "power_manager_enabled": {
+        "name": "Power manager activo"
+      },
+      "excess_charging_enabled": {
+        "name": "Excedente FV activo"
+      },
+      "eco_enabled": {
+        "name": "Modo Eco activo"
+      },
+      "eco_charge_plan_enabled": {
+        "name": "Plan de carga Eco activo"
+      },
+      "charge_limit_active": {
+        "name": "Límite de carga activo"
+      },
+      "front_button_pressed": {
+        "name": "Botón frontal pulsado"
+      },
+      "contactor_0": {
+        "name": "Contactor L1+N"
+      },
+      "contactor_1": {
+        "name": "Contactor L2+L3"
+      },
+      "dc_fault": {
+        "name": "Fallo DC"
+      },
+      "shutdown_input": {
+        "name": "Entrada de desconexión"
+      },
+      "cp_disconnect": {
+        "name": "Desconexión CP"
+      }
+    },
+    "number": {
+      "external_current": {
+        "name": "Límite de corriente externo"
+      },
+      "global_current": {
+        "name": "Límite de corriente global"
+      },
+      "target_power_from_grid": {
+        "name": "Potencia objetivo de red"
+      },
+      "guaranteed_power": {
+        "name": "Potencia Eco garantizada"
+      },
+      "default_energy_limit": {
+        "name": "Límite de energía predeterminado"
+      },
+      "override_energy_limit": {
+        "name": "Límite de energía actual"
+      },
+      "default_duration_hours": {
+        "name": "Duración de carga predeterminada (horas)"
+      },
+      "override_duration_hours": {
+        "name": "Duración de carga actual (horas)"
+      },
+      "eco_charge_plan_amount": {
+        "name": "Duración del plan de carga Eco"
+      }
+    },
+    "select": {
+      "charge_mode": {
+        "name": "Modo de carga"
+      },
+      "default_mode": {
+        "name": "Modo de carga predeterminado"
+      },
+      "default_duration": {
+        "name": "Duración de carga predeterminada"
+      },
+      "override_duration": {
+        "name": "Duración de carga actual"
+      },
+      "eco_departure": {
+        "name": "Salida del plan de carga Eco"
+      }
+    },
+    "switch": {
+      "external_enabled": {
+        "name": "Habilitación externa"
+      },
+      "auto_start_charging": {
+        "name": "Inicio automático de carga"
+      },
+      "external_clear_on_disconnect": {
+        "name": "Borrar límite externo al desconectar"
+      },
+      "management_enabled": {
+        "name": "Habilitación de gestión de carga"
+      },
+      "user_enabled": {
+        "name": "Habilitación de usuario"
+      },
+      "excess_charging_enabled": {
+        "name": "Carga con excedente FV activa"
+      },
+      "eco_enabled": {
+        "name": "Modo Eco activo"
+      },
+      "three_phase": {
+        "name": "Carga trifásica"
+      },
+      "eco_charge_plan": {
+        "name": "Plan de carga Eco activo"
+      },
+      "time_limit": {
+        "name": "Límite de tiempo de carga activo"
+      }
+    },
+    "button": {
+      "start_charging": {
+        "name": "Iniciar carga"
+      },
+      "stop_charging": {
+        "name": "Detener carga"
+      },
+      "reset_current_limits": {
+        "name": "Quitar límite externo"
+      },
+      "disable_charge_plan": {
+        "name": "Desactivar límite de tiempo"
+      },
+      "disable_energy_limit": {
+        "name": "Desactivar límite de energía"
+      }
+    },
+    "time": {
+      "eco_charge_plan_departure_time": {
+        "name": "Hora de salida del plan de carga Eco"
+      }
+    }
+  }
+}

@@ -7,11 +7,12 @@ from dataclasses import dataclass
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import WARP3Coordinator
-from .entity import WARP3Availability, config_missing
+from .entity import WARP3Availability, reported_object
 from .const import (
     DOMAIN,
     DURATION_CODE_LABELS,
@@ -26,7 +27,6 @@ DURATION_OPTIONS = [DURATION_CODE_LABELS[i] for i in sorted(DURATION_CODE_LABELS
 LABEL_TO_DURATION = {v: k for k, v in DURATION_CODE_LABELS.items()}
 DEPARTURE_LABELS = {0: "Heute", 1: "Morgen", 2: "Täglich"}
 DEPARTURE_TO_VALUE = {v: k for k, v in DEPARTURE_LABELS.items()}
-DEFAULT_PLAN = {"enable": True, "departure": 2, "time": 8 * 60, "amount": 4}
 
 
 @dataclass(frozen=True)
@@ -63,7 +63,8 @@ class WARP3Select(WARP3Availability, SelectEntity):
         self.coordinator = coordinator
         self.defn = defn
         self._attr_unique_id = f"{coordinator.uid}_{defn.key}_select"
-        self._attr_name = defn.name
+        # name from translations/<language>.json (entity.<platform>.<key>), German in de.json
+        self._attr_translation_key = defn.key
         self._attr_icon = defn.icon
         self._attr_device_info = coordinator.device_info()
 
@@ -109,25 +110,26 @@ class WARP3Select(WARP3Availability, SelectEntity):
         else:
             raw = DEPARTURE_TO_VALUE.get(option)
         if raw is None:
-            _LOGGER.warning("Unknown option %s for %s", option, self.defn.key)
-            return
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="unknown_option",
+                translation_placeholders={"option": option},
+            )
 
         if self.defn.kind == "departure":
-            plan = self.coordinator.get("eco/charge_plan")
-            payload = dict(plan) if isinstance(plan, dict) else dict(DEFAULT_PLAN)
+            payload = reported_object(self.coordinator, "eco/charge_plan")
             payload["departure"] = raw
             await self.coordinator.async_publish_direct("eco/charge_plan_update", payload)
             return
 
         if self.defn.command_topic:
             await self.coordinator.async_publish_direct(self.defn.command_topic, {self.defn.field: raw})
+            if self.defn.kind == "duration" and raw:
+                self.coordinator.local_settings["last_duration_code"] = raw
             return
 
         if self.defn.config_topic:
-            cfg = self.coordinator.get(self.defn.topic)
-            if not isinstance(cfg, dict):
-                raise config_missing(self.defn.topic)
-            payload = dict(cfg)
+            payload = reported_object(self.coordinator, self.defn.topic)
             payload[self.defn.field] = raw
         else:
             payload = {self.defn.field: raw}

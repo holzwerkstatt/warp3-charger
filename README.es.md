@@ -11,9 +11,9 @@ WARP3 Charger**. Lee el estado del cargador mediante MQTT y puede
 controlarlo: modo de carga, corriente de carga, límites de carga, plan de
 carga Eco, inicio y parada.
 
-Los nombres de las entidades y los textos de estado están en alemán (por
-ejemplo «Lademodus» = modo de carga, «Externes Strom-Limit» = límite de
-corriente externo).
+Los nombres de las entidades siguen el idioma de Home Assistant (inglés,
+alemán, francés, español). Los textos de estado y las opciones de selección
+están en alemán (por ejemplo «Schnell» = rápido, «Täglich» = diario).
 
 ## ⚠️ Uso bajo tu propia responsabilidad
 
@@ -150,8 +150,11 @@ los modos que comunica el cargador:
   reinicia el cargador.
 * **Carga trifásica** («3-phasig laden») solo actúa si la conmutación de
   fases del cargador está en «control externo».
-* **Plan de carga Eco activo** cambia además a un modo Eco que ofrezca el
-  cargador, si no está ya en uno.
+* **Plan de carga Eco activo** solo activa o desactiva el plan de carga.
+  Actúa en un modo de carga Eco. Elige el modo en „Lademodus".
+* **Solo se escribe lo que cambias.** Si el cargador aún no ha enviado un
+  ajuste (p. ej. el plan de carga Eco), Home Assistant muestra un error en
+  lugar de escribir valores predeterminados.
 * **Potencia y energía** solo las proporciona un cargador con contador
   (WARP3 Pro o instalado después). Entonces aparecen también sensores de
   potencia, corriente y tensión por fase. En el WARP3 Smart, potencia y
@@ -170,8 +173,10 @@ La carpeta [`dashboards`](dashboards) contiene dos ejemplos de Lovelace:
 * `warp3_ansicht.yaml`: una sola vista para añadir a un panel existente
 
 Ambos usan los ID de entidad creados con el nombre de dispositivo «WARP3
-Charger» (`sensor.warp3_charger_…`). Con otro nombre, adapta el prefijo con
-buscar y reemplazar.
+Charger» (`sensor.warp3_charger_…`), en concreto los alemanes. Con otro
+nombre, adapta el prefijo con buscar y reemplazar. Si Home Assistant estaba
+configurado en otro idioma al instalar, las entidades nuevas se llaman en ese
+idioma. Adapta entonces los ID en el panel.
 
 ## Solución de problemas
 
@@ -195,8 +200,8 @@ logger:
 
 ## Limitaciones conocidas
 
-* Los nombres de las entidades y los textos de estado están en alemán y no
-  se pueden traducir.
+* Los nombres de las entidades siguen el idioma de Home Assistant. Los
+  textos de estado y las opciones de selección están en alemán.
 * La integración no detecta si el propio cargador sigue conectado al
   broker. Si el cargador falla, se mantienen los últimos valores.
 * Dos contadores que cambian cada segundo («Laufzeit» tiempo de

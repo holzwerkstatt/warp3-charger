@@ -1,9 +1,9 @@
 """WARP3 Charger integration with own MQTT client."""
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
+import secrets
 import threading
 from typing import Any
 
@@ -57,8 +57,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
-    entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
-
+    # No update listener: the reconfigure step reloads the entry itself
+    # (async_update_reload_and_abort); a listener would reload a second time.
     return True
 
 
@@ -69,11 +69,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         coordinator: WARP3Coordinator = hass.data[DOMAIN].pop(entry.entry_id)
         await coordinator.async_shutdown()
     return unload_ok
-
-
-async def _async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Reload entry."""
-    await hass.config_entries.async_reload(entry.entry_id)
 
 
 class WARP3Coordinator:
@@ -149,17 +144,24 @@ class WARP3Coordinator:
             return None
         return float(value)
 
-    def max_current_a(self) -> float:
-        """Current the installation allows (slot 0, set on the charge controller).
+    def reported_max_current_a(self) -> float | None:
+        """Current the installation allows (slot 0, set on the charge controller), None until reported.
 
         16 A on an 11 kW wallbox, up to 32 A on a 22 kW one.
         """
         slots = self.data.get("evse/slots")
         if isinstance(slots, list) and slots and isinstance(slots[0], dict):
             limit = slots[0].get("max_current")
-            if isinstance(limit, (int, float)) and 6000 <= limit <= 32000:
+            if isinstance(limit, (int, float)) and not isinstance(limit, bool) and 6000 <= limit <= 32000:
                 return limit / 1000
-        return 32.0
+        return None
+
+    def max_current_a(self) -> float:
+        """Upper end of the current sliders; 32 A until the wallbox has reported its limit.
+
+        Only for display and clamping: the wallbox caps anything above its own limit.
+        """
+        return self.reported_max_current_a() or 32.0
 
     def _update_device(self) -> None:
         """Keep model and firmware in the device registry up to date."""
@@ -188,12 +190,14 @@ class WARP3Coordinator:
 
     async def async_setup(self) -> None:
         """Connect to broker and subscribe."""
-        loop = asyncio.get_event_loop()
-
         def _connect_blocking() -> bool:
             """Synchronous connect (runs in executor)."""
             try:
-                client_id = f"ha-warp3-{self.uid}"
+                # random per start: two Home Assistant instances on one broker (e.g. a
+                # test instance restored from a backup, same entry_id) would otherwise
+                # disconnect each other. MQTT 3.1.1 with clean session (paho's default),
+                # so no broker session depends on the id.
+                client_id = f"ha-warp3-{self.uid}-{secrets.token_hex(4)}"
                 self._client = mqtt.Client(
                     mqtt.CallbackAPIVersion.VERSION2,
                     client_id=client_id,
@@ -238,12 +242,12 @@ class WARP3Coordinator:
                 _LOGGER.error("MQTT connection failed: %s", err)
                 return False
 
-        success = await loop.run_in_executor(None, _connect_blocking)
+        success = await self.hass.async_add_executor_job(_connect_blocking)
 
         if not success:
             # stop the client: its loop would keep reconnecting in the
             # background while the next attempt starts another one
-            await loop.run_in_executor(None, self._disconnect_blocking)
+            await self.hass.async_add_executor_job(self._disconnect_blocking)
             self._client = None
             self._connected = False
             raise ConfigEntryNotReady(
@@ -277,9 +281,7 @@ class WARP3Coordinator:
             self._check_unsub = None
         if self._client:
             try:
-                await asyncio.get_event_loop().run_in_executor(
-                    None, self._disconnect_blocking
-                )
+                await self.hass.async_add_executor_job(self._disconnect_blocking)
             except Exception as err:
                 _LOGGER.warning("Error during shutdown: %s", err)
             finally:
@@ -290,8 +292,9 @@ class WARP3Coordinator:
         """Sync disconnect."""
         if self._client:
             try:
-                self._client.loop_stop()
+                # disconnect first, so the loop still sends the DISCONNECT packet
                 self._client.disconnect()
+                self._client.loop_stop()
             except Exception:
                 pass
 
@@ -318,12 +321,19 @@ class WARP3Coordinator:
             else:
                 _LOGGER.error("✗ Subscribe failed: %s", result)
         else:
+            # paho 2 reports MQTT 3.1.1 refusals as MQTT 5 reason codes (134/135)
             error_msg = {
                 1: "incorrect protocol version",
                 2: "invalid client ID",
                 3: "server unavailable",
                 4: "bad username or password",
                 5: "not authorised",
+                128: "unspecified error",
+                132: "unsupported protocol version",
+                133: "client identifier not valid",
+                134: "bad username or password",
+                135: "not authorised",
+                136: "server unavailable",
             }.get(rc, f"unknown error {rc}")
             _LOGGER.error("✗ MQTT connect failed: %s (rc=%s)", error_msg, rc)
 
@@ -487,10 +497,21 @@ class WARP3Coordinator:
 
         _LOGGER.debug("Publishing to %s: %s", topic, payload)
 
-        def _publish():
-            try:
-                self._client.publish(topic, payload, qos=0, retain=retain)
-            except Exception as err:
-                _LOGGER.error("Publish failed: %s", err)
+        client = self._client
 
-        await asyncio.get_event_loop().run_in_executor(None, _publish)
+        def _publish() -> int:
+            info = client.publish(topic, payload, qos=0, retain=retain)
+            return getattr(info, "rc", mqtt.MQTT_ERR_SUCCESS)
+
+        try:
+            rc = await self.hass.async_add_executor_job(_publish)
+        except Exception as err:  # noqa: BLE001 - report every failure to the user
+            _LOGGER.error("Publish to %s failed: %s", topic, err)
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="publish_failed"
+            ) from err
+        if rc != mqtt.MQTT_ERR_SUCCESS:
+            _LOGGER.error("Publish to %s failed: rc=%s", topic, rc)
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="publish_failed"
+            )

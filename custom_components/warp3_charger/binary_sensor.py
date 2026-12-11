@@ -146,7 +146,8 @@ class WARP3BinarySensor(WARP3Availability, BinarySensorEntity):
         self.coordinator = coordinator
         self.defn = defn
         self._attr_unique_id = f"{coordinator.uid}_{defn.key}"
-        self._attr_name = defn.name
+        # name from translations/<language>.json (entity.<platform>.<key>), German in de.json
+        self._attr_translation_key = defn.key
         self._attr_device_class = defn.device_class
         self._attr_icon = defn.icon
         if defn.key in DIAGNOSTIC_KEYS:
