@@ -1,5 +1,9 @@
 # Änderungen
 
+## Unveröffentlicht
+
+* Beim Beenden von Home Assistant wird die MQTT-Verbindung jetzt getrennt. Bisher lief sie weiter und schrieb bis zum Ende des Prozesses für jede Nachricht „Event loop is closed“ ins Log (#12).
+
 ## 3.4.1
 
 * README: Links zu den Übersetzungen (English, Français, Español) stehen jetzt direkt unter dem Titel. Am Code hat sich nichts geändert.

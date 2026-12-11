@@ -2,9 +2,15 @@
 a WARP3 Charger Smart (firmware 2.9) publishes."""
 from __future__ import annotations
 
+import asyncio
+from types import SimpleNamespace
+from unittest.mock import patch
+
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.helpers import entity_registry as er
 
+from custom_components.warp3_charger import WARP3Coordinator
 from custom_components.warp3_charger.const import DOMAIN, offered_charge_modes, parse_charge_mode
 
 from .conftest import BASE, UID
@@ -195,6 +201,48 @@ async def test_diagnostics_and_unload(hass, entry, mqtt):
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
     assert client.disconnected and not client.loop_running
+
+
+async def test_home_assistant_stop_disconnects_mqtt(hass, entry, mqtt, caplog):
+    """Issue #12: HA does not unload entries when it stops; the client must go anyway,
+    and messages still in flight must not reach the (closing) event loop."""
+    client = await _setup(hass, entry, mqtt)
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done()
+    assert client.disconnected and not client.loop_running
+
+    # called directly: an executor job would itself need call_soon_threadsafe
+    with patch.object(hass.loop, "call_soon_threadsafe") as handed_over:
+        client.deliver("evse/state", STATE)
+    handed_over.assert_not_called()
+    assert "evse/state" not in coordinator.data
+
+    # unloading afterwards (e.g. during the rest of the shutdown) stays quiet
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert "Unable to remove unknown job listener" not in caplog.text
+
+
+async def test_unload_removes_the_stop_listener(hass, entry, mqtt):
+    """Unloading without a stop removes the listener, so a later stop does nothing."""
+    client = await _setup(hass, entry, mqtt)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    client.disconnected = False
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done()
+    assert not client.disconnected
+
+
+def test_mqtt_thread_tolerates_a_closed_loop(entry):
+    """A message arriving after the loop has closed is dropped, not an error."""
+    loop = asyncio.new_event_loop()
+    loop.close()
+    coordinator = WARP3Coordinator(SimpleNamespace(loop=loop), entry)
+    coordinator._notify()                       # must not raise
+    coordinator._call_in_loop(print, "never")   # must not raise
 
 
 async def test_warp3_contactor_and_gpio(hass, entry, mqtt):

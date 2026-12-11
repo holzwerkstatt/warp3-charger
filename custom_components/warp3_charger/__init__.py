@@ -10,8 +10,8 @@ from typing import Any
 import paho.mqtt.client as mqtt
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -59,6 +59,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
 
+    # Home Assistant does not unload config entries when it stops. Without this the
+    # paho thread outlives the event loop and every message ends in "Event loop is
+    # closed" (issue #12).
+    # A once-listener that has fired must not be removed again: Home Assistant
+    # logs "Unable to remove unknown job listener" for that.
+    remove_stop_listener: Any = None
+
+    async def _async_stop(_event: Event) -> None:
+        nonlocal remove_stop_listener
+        remove_stop_listener = None
+        await coordinator.async_shutdown()
+
+    @callback
+    def _async_remove_stop_listener() -> None:
+        if remove_stop_listener is not None:
+            remove_stop_listener()
+
+    remove_stop_listener = hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _async_stop)
+    entry.async_on_unload(_async_remove_stop_listener)
+
     return True
 
 
@@ -103,6 +123,7 @@ class WARP3Coordinator:
         self._message_count = 0
         self._lock = threading.Lock()
         self._check_unsub: Any = None
+        self._stopping = False   # set by async_shutdown; read from the MQTT thread
         self.local_settings: dict[str, Any] = {}
 
     @property
@@ -176,11 +197,23 @@ class WARP3Coordinator:
         if changes:
             registry.async_update_device(device.id, **changes)
 
+    def _call_in_loop(self, func: Any, *args: Any) -> None:
+        """Hand a call from the MQTT thread to the event loop - unless shutting down.
+
+        The only way from the MQTT thread into Home Assistant; after shutdown, or
+        once the loop is closed, calls are dropped instead of raising.
+        """
+        loop = self.hass.loop
+        if self._stopping or loop.is_closed():
+            return
+        try:
+            loop.call_soon_threadsafe(func, *args)
+        except RuntimeError:
+            pass    # closed between the check and the call
+
     def _notify(self) -> None:
         """Tell the entities to refresh (callable from the MQTT thread)."""
-        self.hass.loop.call_soon_threadsafe(
-            async_dispatcher_send, self.hass, self.signal_update()
-        )
+        self._call_in_loop(async_dispatcher_send, self.hass, self.signal_update())
 
     def signal_update(self) -> str:
         """Signal name for entity updates."""
@@ -271,7 +304,8 @@ class WARP3Coordinator:
         self._check_unsub = async_call_later(self.hass, 30, _check_messages)
 
     async def async_shutdown(self) -> None:
-        """Disconnect."""
+        """Disconnect. Safe to call twice (Home Assistant stop, then unload)."""
+        self._stopping = True
         if self._check_unsub:
             self._check_unsub()
             self._check_unsub = None
@@ -351,6 +385,8 @@ class WARP3Coordinator:
         msg: mqtt.MQTTMessage,
     ) -> None:
         """MQTT message received (called from MQTT thread)."""
+        if self._stopping:
+            return
         try:
             self._message_count += 1
             topic = msg.topic
@@ -386,7 +422,7 @@ class WARP3Coordinator:
 
             if rel_topic in ("info/name", "info/version"):
                 # model and firmware usually arrive after the entities were set up
-                self.hass.loop.call_soon_threadsafe(self._update_device)
+                self._call_in_loop(self._update_device)
             self._notify()
 
         except Exception as err:
