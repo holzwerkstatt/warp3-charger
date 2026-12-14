@@ -82,8 +82,10 @@ En la interfaz web del cargador, en **Interfaces → MQTT**:
 Al instalar confirmas haber leído el apartado «Uso bajo tu propia
 responsabilidad».
 
-1. Con HACS: añade este repositorio como repositorio personalizado de tipo
-   «Integración» e instálalo. Manualmente: copia la carpeta
+1. En HACS, busca «WARP3 Charger» y descárgalo.
+
+   Si HACS no lo encuentra: añade este repositorio como repositorio
+   personalizado de tipo «Integración» y descárgalo. Sin HACS: copia la carpeta
    `custom_components/warp3_charger` a
    `<config>/custom_components/warp3_charger`. `<config>` es la carpeta que
    contiene `configuration.yaml`.
