@@ -83,8 +83,10 @@ Dans l'interface web de la borne, sous **Interfaces → MQTT** :
 En installant, vous confirmez avoir lu la section « Utilisation à vos
 risques et périls ».
 
-1. Avec HACS : ajouter ce dépôt comme dépôt personnalisé de type
-   « Intégration » et l'installer. Manuellement : copier le dossier
+1. Dans HACS, rechercher « WARP3 Charger » et le télécharger.
+
+   Si HACS ne le trouve pas : ajouter ce dépôt comme dépôt personnalisé de
+   type « Intégration », puis le télécharger. Sans HACS : copier le dossier
    `custom_components/warp3_charger` vers
    `<config>/custom_components/warp3_charger`. `<config>` est le dossier qui
    contient `configuration.yaml`.

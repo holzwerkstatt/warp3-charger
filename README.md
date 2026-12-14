@@ -79,10 +79,13 @@ In der Weboberfläche der Wallbox unter **Schnittstellen → MQTT**:
 Mit der Installation bestätigst du, den Abschnitt „Nutzung auf eigene Gefahr"
 gelesen zu haben.
 
-1. Den Ordner `custom_components/warp3_charger` aus diesem Repository nach
-   `<config>/custom_components/warp3_charger` kopieren. `<config>` ist der
-   Ordner, in dem `configuration.yaml` liegt. Mit HACS: dieses Repository als
-   benutzerdefiniertes Repository vom Typ „Integration" hinzufügen.
+1. In HACS nach „WARP3 Charger" suchen und herunterladen.
+
+   Findet HACS die Integration nicht: dieses Repository als
+   benutzerdefiniertes Repository vom Typ „Integration" hinzufügen und dann
+   herunterladen. Ohne HACS: den Ordner `custom_components/warp3_charger` aus
+   diesem Repository nach `<config>/custom_components/warp3_charger` kopieren.
+   `<config>` ist der Ordner, in dem `configuration.yaml` liegt.
 2. Home Assistant neu starten.
 3. Einstellungen → Geräte & Dienste → Integration hinzufügen →
    „WARP3 Charger".
