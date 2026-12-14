@@ -14,6 +14,8 @@ Nach dem Review für HACS (hacs/default#15343): Auf die Wallbox wird nur noch ge
 * MQTT-Client-ID mit zufälligem Zusatz je Start (zwei Instanzen am selben Broker trennen sich nicht mehr gegenseitig), sauberes Trennen beim Beenden, „Neu konfigurieren" lädt nur noch einmal neu, verständliche Meldung bei falschem Broker-Passwort.
 * Die Namen der Entitäten folgen der Sprache von Home Assistant (Deutsch, Englisch, Französisch, Spanisch, KI-übersetzt). Auf Deutsch bleiben Namen und Entitäts-IDs genau wie bisher, bestehende Installationen behalten ihre IDs in jeder Sprache. Ist Home Assistant nicht auf Deutsch eingestellt, ändern sich bei bestehenden Installationen die angezeigten Namen in diese Sprache. Neue Installationen in einer anderen Sprache bekommen Entitäts-IDs in dieser Sprache. Zustandstexte und Auswahl-Optionen bleiben deutsch.
 * „Energie gesamt" wechselt nicht mehr zwischen zwei Zählerwerten. „Ziel Netzbezug" und „Garantierte Eco-Leistung" sind Einstellungen und landen nicht mehr in der Langzeitstatistik.
+* Beim Beenden von Home Assistant wird die MQTT-Verbindung getrennt. Vorher erschienen bei jedem Neustart rund 50 Fehler „Error processing message …: Event loop is closed".
+* Modell und Firmware im Geräteregister werden ohne die veralteten Aufrufe `device_registry.async_get_device` und `DeviceInfo[...]`/`.get(...)` aktualisiert (laut Home Assistant ab 2027.8 bzw. 2027.12 nicht mehr unterstützt).
 
 ## 3.4.1
 
