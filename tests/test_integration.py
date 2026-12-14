@@ -2,9 +2,15 @@
 a WARP3 Charger Smart (firmware 2.9) publishes."""
 from __future__ import annotations
 
+import asyncio
+from types import SimpleNamespace
+from unittest.mock import patch
+
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.helpers import entity_registry as er
 
+from custom_components.warp3_charger import WARP3Coordinator
 from custom_components.warp3_charger.const import DOMAIN, offered_charge_modes, parse_charge_mode
 
 from .conftest import BASE, UID
@@ -368,6 +374,83 @@ async def test_stopping_home_assistant_stops_the_client(hass, entry, mqtt):
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
     await hass.async_block_till_done()
     assert client.disconnected and not client.loop_running
+
+
+async def test_after_stop_messages_are_dropped_and_unload_stays_quiet(hass, entry, mqtt, caplog):
+    """After the stop nothing reaches the (closing) loop; a later unload logs no error."""
+    client = await _setup(hass, entry, mqtt)
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done()
+
+    # called directly: an executor job would itself need call_soon_threadsafe
+    with patch.object(hass.loop, "call_soon_threadsafe") as handed_over:
+        client.deliver("evse/state", STATE)
+    handed_over.assert_not_called()
+    assert "evse/state" not in coordinator.data
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert "Unable to remove unknown job listener" not in caplog.text
+
+
+async def test_unload_removes_the_stop_listener(hass, entry, mqtt):
+    """Unloading without a stop removes the listener, so a later stop does nothing."""
+    client = await _setup(hass, entry, mqtt)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    client.disconnected = False
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done()
+    assert not client.disconnected
+
+
+async def test_stop_during_platform_setup_disconnects_mqtt(hass, entry, mqtt):
+    """The stop listener exists as soon as the client is up, not only after the platforms."""
+    async def _stop_while_forwarding(*_args):
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+        await hass.async_block_till_done()
+
+    with patch.object(hass.config_entries, "async_forward_entry_setups", side_effect=_stop_while_forwarding):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    client = mqtt.instances[-1]
+    assert client.disconnected and not client.loop_running
+
+
+async def test_failed_platform_setup_leaves_no_client_behind(hass, entry, mqtt):
+    """If forwarding to the platforms fails, the connected client is shut down."""
+    with patch.object(hass.config_entries, "async_forward_entry_setups", side_effect=RuntimeError("boom")):
+        assert not await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    client = mqtt.instances[-1]
+    assert client.disconnected and not client.loop_running
+    assert entry.entry_id not in hass.data[DOMAIN]
+
+    # and the stop listener went with it
+    client.disconnected = False
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done()
+    assert not client.disconnected
+
+
+def test_mqtt_thread_tolerates_a_closed_loop(entry):
+    """A message arriving after the loop has closed is dropped, not an error."""
+    loop = asyncio.new_event_loop()
+    loop.close()
+    coordinator = WARP3Coordinator(SimpleNamespace(loop=loop), entry)
+    coordinator._notify()                       # must not raise
+
+
+def test_mqtt_thread_tolerates_a_loop_closing_during_the_call(entry):
+    """The loop can close between the is_closed() check and the hand-over."""
+    def _closed(*_args):
+        raise RuntimeError("Event loop is closed")
+
+    loop = SimpleNamespace(is_closed=lambda: False, call_soon_threadsafe=_closed)
+    coordinator = WARP3Coordinator(SimpleNamespace(loop=loop), entry)
+    coordinator._notify()                       # must not raise
 
 
 async def test_reconfigure_changes_the_broker(hass, entry, mqtt):

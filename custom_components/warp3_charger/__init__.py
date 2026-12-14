@@ -11,7 +11,7 @@ import paho.mqtt.client as mqtt
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
-from homeassistant.core import Event, HomeAssistant
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -55,15 +55,33 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     hass.data[DOMAIN][entry.entry_id] = coordinator
 
-    # Home Assistant does not unload entries when it stops. Without this, paho's
-    # thread keeps delivering messages and hands them to an event loop that is
-    # already closed ("Event loop is closed" on every restart).
+    # Home Assistant does not unload entries when it stops (it only cancels setup
+    # retries). Without this, paho's thread keeps delivering messages and hands them
+    # to an event loop that is already closed ("Event loop is closed" on every
+    # restart). A once-listener that has fired must not be removed again: Home
+    # Assistant logs "Unable to remove unknown job listener" for that.
+    remove_stop_listener: Any = None
+
     async def _stop(_event: Event) -> None:
+        nonlocal remove_stop_listener
+        remove_stop_listener = None
         await coordinator.async_shutdown()
 
-    entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _stop))
+    @callback
+    def _remove_stop_listener() -> None:
+        if remove_stop_listener is not None:
+            remove_stop_listener()
 
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    remove_stop_listener = hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _stop)
+    entry.async_on_unload(_remove_stop_listener)
+
+    try:
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    except Exception:
+        # the client is already connected: do not leave it running behind a failed entry
+        hass.data[DOMAIN].pop(entry.entry_id, None)
+        await coordinator.async_shutdown()
+        raise
 
     # No update listener: the reconfigure step reloads the entry itself
     # (async_update_reload_and_abort); a listener would reload a second time.
@@ -106,6 +124,7 @@ class WARP3Coordinator:
         self._message_count = 0
         self._lock = threading.Lock()
         self._check_unsub: Any = None
+        self._stopping = False   # set by async_shutdown; read from the MQTT thread
         self.local_settings: dict[str, Any] = {}
 
     @property
@@ -204,11 +223,23 @@ class WARP3Coordinator:
         if changes:
             registry.async_update_device(device.id, **changes)
 
+    def _call_in_loop(self, func: Any, *args: Any) -> None:
+        """Hand a call from the MQTT thread to the event loop - unless shutting down.
+
+        The only way from the MQTT thread into Home Assistant; after shutdown, or
+        once the loop is closed, calls are dropped instead of raising.
+        """
+        loop = self.hass.loop
+        if self._stopping or loop.is_closed():
+            return
+        try:
+            loop.call_soon_threadsafe(func, *args)
+        except RuntimeError:
+            pass    # closed between the check and the call
+
     def _notify(self) -> None:
         """Tell the entities to refresh (callable from the MQTT thread)."""
-        self.hass.loop.call_soon_threadsafe(
-            async_dispatcher_send, self.hass, self.signal_update()
-        )
+        self._call_in_loop(async_dispatcher_send, self.hass, self.signal_update())
 
     def signal_update(self) -> str:
         """Signal name for entity updates."""
@@ -301,7 +332,8 @@ class WARP3Coordinator:
         self._check_unsub = async_call_later(self.hass, 30, _check_messages)
 
     async def async_shutdown(self) -> None:
-        """Disconnect."""
+        """Disconnect. Safe to call twice (Home Assistant stop, then unload)."""
+        self._stopping = True
         if self._check_unsub:
             self._check_unsub()
             self._check_unsub = None
@@ -387,6 +419,8 @@ class WARP3Coordinator:
         msg: mqtt.MQTTMessage,
     ) -> None:
         """MQTT message received (called from MQTT thread)."""
+        if self._stopping:
+            return
         try:
             self._message_count += 1
             topic = msg.topic
@@ -422,7 +456,7 @@ class WARP3Coordinator:
 
             if rel_topic in ("info/name", "info/version"):
                 # model and firmware usually arrive after the entities were set up
-                self.hass.loop.call_soon_threadsafe(self._update_device)
+                self._call_in_loop(self._update_device)
             self._notify()
 
         except Exception as err:
